@@ -1,0 +1,1403 @@
+{
+  "FUF": {
+    "Grade": {
+      "fail": "Falha",
+      "normal": "Normal",
+      "great": "Ótimo",
+      "masterwork": "Obra-Prima",
+      "mythic": "Mítico"
+    },
+    "Tier": {
+      "1": "Estilhaço",
+      "2": "Núcleo Puro",
+      "3": "Coração Régio",
+      "4": "Relíquia Mítica"
+    },
+    "Rules": {
+      "unnamed": "Encanto sem nome",
+      "Element": {
+        "physical": "físico",
+        "air": "ar",
+        "bolt": "raio",
+        "dark": "trevas",
+        "earth": "terra",
+        "fire": "fogo",
+        "ice": "gelo",
+        "light": "luz",
+        "poison": "veneno"
+      },
+      "OfElement": {
+        "physical": "físico",
+        "air": "de ar",
+        "bolt": "de raio",
+        "dark": "de trevas",
+        "earth": "de terra",
+        "fire": "de fogo",
+        "ice": "de gelo",
+        "light": "de luz",
+        "poison": "de veneno"
+      },
+      "Species": {
+        "beast": "bestas",
+        "construct": "constructos",
+        "demon": "demônios",
+        "elemental": "elementais",
+        "humanoid": "humanoides",
+        "monster": "monstros",
+        "plant": "plantas",
+        "undead": "mortos-vivos"
+      },
+      "Kin": {
+        "beast": "uma besta",
+        "construct": "um constructo",
+        "demon": "um demônio",
+        "elemental": "um elemental",
+        "humanoid": "um humanoide",
+        "monster": "um monstro",
+        "plant": "uma planta",
+        "undead": "um morto-vivo"
+      },
+      "Resource": {
+        "hp": "PV",
+        "mp": "PM",
+        "ip": "PI"
+      },
+      "Of": {
+        "melee": "corpo a corpo",
+        "ranged": "à distância",
+        "spell": "de magia"
+      },
+      "Reach": {
+        "all": "Qualquer dano",
+        "melee": "Corpo a corpo",
+        "ranged": "À distância",
+        "spell": "Magias"
+      },
+      "Check": {
+        "all": "em todos os testes",
+        "accuracyCheck": "em testes de precisão",
+        "accuracyMelee": "em testes de precisão corpo a corpo",
+        "accuracyRanged": "em testes de precisão à distância",
+        "magicCheck": "em testes de magia",
+        "opposedCheck": "em testes opostos",
+        "openCheck": "em testes abertos"
+      },
+      "Defense": {
+        "def": "Defesa",
+        "mdef": "Defesa Mágica",
+        "init": "Iniciativa"
+      },
+      "Affinity": {
+        "rs": "Resistência a",
+        "im": "Imunidade a",
+        "ab": "Absorção de",
+        "vu": "Vulnerabilidade a"
+      },
+      "Status": {
+        "all": "Todas as condições"
+      },
+      "Way": {
+        "up": "sobe um dado",
+        "down": "desce um dado"
+      },
+      "Side": {
+        "incoming": "que você recebe",
+        "outgoing": "que você causa"
+      },
+      "Convert": {
+        "attack": "seus ataques",
+        "spell": "suas magias",
+        "all": "todo o seu dano"
+      },
+      "Pierce": {
+        "resistances": "Resistências",
+        "immunities": "Resistências e Imunidades"
+      },
+      "Scope": {
+        "item": "com este item",
+        "any": "com qualquer coisa"
+      },
+      "Count": {
+        "single": "Um só alvo",
+        "multiple": "Dois ou mais alvos"
+      },
+      "Parity": {
+        "even": "Resultado par",
+        "odd": "Resultado ímpar"
+      },
+      "Who": {
+        "self": "você",
+        "target": "o alvo",
+        "source": "quem causou",
+        "scene": "todos na cena"
+      },
+      "Duration": {
+        "none": "Até ser removido",
+        "endOfTurn": "Até o fim do seu turno",
+        "startOfTurn": "Até o início do seu próximo turno",
+        "endOfRound": "Até o fim da rodada",
+        "endOfScene": "Até o fim da cena",
+        "rest": "Até descansar"
+      },
+      "Field": {
+        "amount": "Quantidade",
+        "scope": "Onde vale",
+        "element": "Elemento",
+        "resource": "Recurso",
+        "level": "Afinidade",
+        "status": "Condição",
+        "attribute": "Atributo",
+        "way": "Direção",
+        "side": "De que lado",
+        "what": "O que ignora",
+        "local": "Com o quê",
+        "state": "Condição",
+        "species": "Espécie",
+        "count": "Alvos",
+        "parity": "Resultado",
+        "text": "Texto",
+        "mind": "PM",
+        "items": "PI",
+        "zenit": "Zenit",
+        "winter": "Dano no inverno"
+      },
+      "Label": {
+        "passives": {
+          "ownDamage": "Dano deste item",
+          "ownAccuracy": "Precisão deste item",
+          "ownType": "Elemento deste item",
+          "damage": "Dano causado",
+          "guard": "Dano sofrido a menos",
+          "accuracy": "Bônus em testes",
+          "defense": "Defesas e Iniciativa",
+          "resource": "PV, PM ou PI máximos",
+          "affinity": "Afinidade",
+          "immunity": "Imunidade a condição",
+          "attribute": "Tamanho do dado de atributo",
+          "recovery": "Cura aumentada",
+          "convert": "Trocar elemento do dano",
+          "critical": "Crítico mais fácil",
+          "thrift": "Magias mais baratas",
+          "pierce": "Ignorar afinidades",
+          "leech": "Roubar vida"
+        },
+        "when": {
+          "cause": "você causa dano",
+          "hurt": "você sofre dano",
+          "hit": "você acerta um ataque",
+          "crit": "você tira um acerto crítico",
+          "fumble": "você tira uma falha crítica num ataque",
+          "spell": "você conjura uma magia",
+          "turnStart": "seu turno começa",
+          "turnEnd": "seu turno termina",
+          "roundStart": "uma rodada começa",
+          "combatStart": "um conflito começa",
+          "combatEnd": "um conflito termina",
+          "crisis": "você entra em Crise",
+          "afflicted": "você sofre a condição"
+        },
+        "if": {
+          "foe": "o outro lado sofre",
+          "species": "o outro lado é",
+          "bond": "você tem um laço com o alvo",
+          "self": "você sofre",
+          "element": "o dano é de",
+          "weakness": "o dano atinge uma Vulnerabilidade",
+          "count": "a quantidade de alvos é",
+          "parity": "o teste dá"
+        },
+        "then": {
+          "recover": "recuperar",
+          "lose": "perder",
+          "extra": "causar dano extra",
+          "reduce": "reduzir o dano",
+          "retaliate": "revidar",
+          "damage": "sofrer dano",
+          "status": "receber condição",
+          "cleanse": "limpar condições",
+          "say": "mostrar um lembrete"
+        }
+      },
+      "Phrase": {
+        "always": "Quando {when}, {then}",
+        "when": "Quando {when}, se {if}, {then}",
+        "crisis": {
+          "active": "Enquanto você estiver em Crise: {text}",
+          "inactive": "Enquanto você não estiver em Crise: {text}"
+        },
+        "brief": {
+          "active": "{text} em Crise",
+          "inactive": "{text} fora da Crise"
+        },
+        "duration": {
+          "endOfTurn": "Dura até o fim do seu turno.",
+          "startOfTurn": "Dura até o início do seu próximo turno.",
+          "endOfRound": "Dura até o fim da rodada.",
+          "endOfScene": "Dura até o fim da cena.",
+          "rest": "Dura até você descansar."
+        }
+      },
+      "Passive": {
+        "ownDamage": "{n} de dano com este item",
+        "ownAccuracy": "{n} de precisão com este item",
+        "ownType": "o dano deste item passa a ser {of}",
+        "damage": "{n} de dano",
+        "guard": "você sofre {n} a menos de dano",
+        "exposed": "você sofre {n} a mais de dano",
+        "accuracy": "{n} {scope}",
+        "defense": "{n} de {scope}",
+        "resource": "{n} {resource} máximos",
+        "rs": "Resistência a {element}",
+        "im": "Imunidade a {element}",
+        "ab": "Absorção de {element}",
+        "vu": "Vulnerabilidade a {element}",
+        "immune": "imunidade a {status}",
+        "immuneAll": "imunidade a todas as condições",
+        "attributeUp": "o dado de {attribute} sobe um tamanho",
+        "attributeDown": "o dado de {attribute} desce um tamanho",
+        "incoming": "você recupera {n} {resource} a mais quando é curado",
+        "outgoing": "suas curas recuperam {n} {resource} a mais",
+        "convert": {
+          "attack": "o dano dos seus ataques passa a ser {of}",
+          "spell": "o dano das suas magias passa a ser {of}",
+          "all": "todo o seu dano passa a ser {of}"
+        },
+        "critical": "seus ataques têm acerto crítico com dados iguais a partir de {n}",
+        "thrift": "magias de {least} PM ou mais custam {n} PM a menos",
+        "pierce": "seus ataques ignoram {what}",
+        "pierceItem": "ataques com este item ignoram {what}",
+        "leech": "você recupera em PV metade do dano dos seus ataques",
+        "leechItem": "você recupera em PV metade do dano causado com este item",
+        "damageElement": "{n} de dano {of}",
+        "damageSpecies": "{n} de dano contra {species}",
+        "guardElement": "você sofre {n} a menos de dano {of}",
+        "guardSpecies": "você sofre {n} a menos de dano vindo de {species}",
+        "exposedElement": "você sofre {n} a mais de dano {of}",
+        "exposedSpecies": "você sofre {n} a mais de dano vindo de {species}",
+        "precision": "{n} de precisão"
+      },
+      "When": {
+        "cause": "você causa dano",
+        "causeItem": "você causa dano com este item",
+        "hurt": "você sofre dano",
+        "hit": "você acerta um ataque",
+        "hitItem": "você acerta um ataque com este item",
+        "crit": "você tira um acerto crítico num ataque",
+        "critItem": "você tira um acerto crítico com este item",
+        "fumble": "você tira uma falha crítica num ataque",
+        "fumbleItem": "você tira uma falha crítica com este item",
+        "spell": "você conjura uma magia",
+        "turnStart": "seu turno começa",
+        "turnEnd": "seu turno termina",
+        "roundStart": "uma rodada começa",
+        "combatStart": "um conflito começa",
+        "combatEnd": "um conflito termina",
+        "crisis": "você entra em Crise",
+        "afflicted": "você fica {status}"
+      },
+      "If": {
+        "foe": "a outra criatura estiver {status}",
+        "foeCrisis": "a outra criatura estiver em Crise",
+        "species": "a outra criatura for {species}",
+        "bond": "você tiver um laço com o alvo",
+        "self": "você estiver {status}",
+        "selfCrisis": "você estiver em Crise",
+        "element": "o dano for {of}",
+        "weakness": "o alvo for vulnerável a esse dano",
+        "weaknessSelf": "você for vulnerável a esse dano",
+        "single": "houver um só alvo",
+        "multiple": "houver dois ou mais alvos",
+        "even": "o resultado for par",
+        "odd": "o resultado for ímpar"
+      },
+      "Then": {
+        "recover": {
+          "self": "recupere {n} {resource}",
+          "target": "o alvo recupera {n} {resource}",
+          "scene": "todos na cena recuperam {n} {resource}"
+        },
+        "lose": {
+          "self": "perca {n} {resource}",
+          "target": "o alvo perde {n} {resource}",
+          "source": "quem causou o dano perde {n} {resource}",
+          "scene": "todos na cena perdem {n} {resource}"
+        },
+        "extra": "cause {n} de dano extra",
+        "reduce": "reduza esse dano em {n}",
+        "retaliate": "quem causou o dano sofre {n} de dano {of}",
+        "damage": {
+          "self": "sofra {n} de dano {of}",
+          "scene": "todos na cena sofrem {n} de dano {of}"
+        },
+        "status": {
+          "self": "você fica {status}",
+          "target": "o alvo fica {status}",
+          "source": "quem causou o dano fica {status}",
+          "scene": "todos na cena ficam com a condição {status}"
+        },
+        "boon": {
+          "self": "você recebe {status}",
+          "target": "o alvo recebe {status}",
+          "source": "quem causou o dano recebe {status}",
+          "scene": "todos na cena recebem {status}"
+        },
+        "cleanse": "limpe suas condições"
+      },
+      "Quality": {
+        "edge": {
+          "name": "Fio Vivo",
+          "text": "Dano puro, sempre."
+        },
+        "imbue": {
+          "name": "Imbuído de {element}",
+          "text": "O dano do item assume o elemento do núcleo."
+        },
+        "precise": {
+          "name": "Mira Certeira",
+          "text": "Acerta mais e bate um pouco mais forte."
+        },
+        "hunter": {
+          "name": "Algoz de {species}",
+          "text": "Dano extra contra {species}."
+        },
+        "vampire": {
+          "name": "Vampirismo",
+          "text": "Ferir com este item devolve PV."
+        },
+        "siphon": {
+          "name": "Sifão Mental",
+          "text": "Ferir com este item devolve PM."
+        },
+        "pierce": {
+          "name": "Perfurante",
+          "text": "Atravessa Resistências; nos degraus altos, Imunidades também."
+        },
+        "affliction": {
+          "name": "Toque da Aflição ({status})",
+          "text": "Deixa o alvo {status}: primeiro só no crítico, depois em todo acerto."
+        },
+        "execution": {
+          "name": "Golpe de Misericórdia",
+          "text": "Muito dano extra no acerto crítico."
+        },
+        "predator": {
+          "name": "Predador",
+          "text": "Dano extra contra quem está em Crise."
+        },
+        "breach": {
+          "name": "Rompe-Fraquezas",
+          "text": "Dano extra contra vulneráveis, somado antes de dobrar."
+        },
+        "frenzy": {
+          "name": "Fúria da Crise",
+          "text": "O item bate muito mais forte enquanto você está em Crise."
+        },
+        "destiny": {
+          "name": "Fio do Destino",
+          "text": "Seus ataques têm acerto crítico com dados iguais mais baixos."
+        },
+        "aegis": {
+          "name": "Égide de {element}",
+          "text": "De redução de dano a Absorção de {element}."
+        },
+        "ironhide": {
+          "name": "Couro de Ferro",
+          "text": "Protege contra dano físico."
+        },
+        "stoneskin": {
+          "name": "Pele de Pedra",
+          "text": "Todo dano que você sofre é menor."
+        },
+        "bulwark": {
+          "name": "Baluarte",
+          "text": "Mais Defesa e Defesa Mágica."
+        },
+        "vitality": {
+          "name": "Vitalidade",
+          "text": "Mais PV máximos."
+        },
+        "thorns": {
+          "name": "Espinhos ({element})",
+          "text": "Quem fere você sofre dano de volta."
+        },
+        "secondWind": {
+          "name": "Segundo Fôlego",
+          "text": "Entrar em Crise cura você."
+        },
+        "bastion": {
+          "name": "Último Bastião",
+          "text": "Em Crise, você sofre bem menos dano."
+        },
+        "resolve": {
+          "name": "Vontade Inabalável",
+          "text": "Imunidade a condições, uma a mais a cada degrau."
+        },
+        "nemesis": {
+          "name": "Escudo contra {species}",
+          "text": "Sofre menos dano vindo de {species}."
+        },
+        "absorption": {
+          "name": "Dor em Poder",
+          "text": "Sofrer dano devolve PM."
+        },
+        "vigil": {
+          "name": "Vigília",
+          "text": "Começa cada conflito em Guarda."
+        },
+        "wellspring": {
+          "name": "Fonte Interior",
+          "text": "Recupera PM no início do seu turno."
+        },
+        "regrowth": {
+          "name": "Seiva Antiga",
+          "text": "Recupera PV no fim do seu turno."
+        },
+        "thrift": {
+          "name": "Economia Arcana",
+          "text": "Suas magias mais caras custam menos PM."
+        },
+        "initiative": {
+          "name": "Passo Ligeiro",
+          "text": "Mais Iniciativa e, depois, vantagem em testes opostos."
+        },
+        "channel": {
+          "name": "Canal de {element}",
+          "text": "Mais dano de {element}, com armas e magias."
+        },
+        "focus": {
+          "name": "Foco Arcano",
+          "text": "Melhora seus testes de magia e seus PM."
+        },
+        "talent": {
+          "name": "Talento Desperto",
+          "text": "Testes melhores e, nos degraus altos, um dado maior."
+        },
+        "mercy": {
+          "name": "Mãos que Curam",
+          "text": "Suas curas recuperam mais PV."
+        },
+        "spoils": {
+          "name": "Espólio de Guerra",
+          "text": "Recupera PM e PI quando o conflito termina."
+        }
+      },
+      "Duo": {
+        "echo": "Eco de {element}",
+        "superconductor": "Supercondutor",
+        "emberstorm": "Tempestade de Brasas",
+        "eclipse": "Eclipse",
+        "thermalShock": "Choque Térmico",
+        "miasma": "Miasma",
+        "tempest": "Olho da Tormenta",
+        "permafrost": "Permafrost",
+        "phoenix": "Brasa da Fênix",
+        "plague": "Peste Sombria",
+        "sanctuary": "Santuário",
+        "magnetism": "Pulso Magnético",
+        "mirage": "Miragem"
+      },
+      "Word": {
+        "label": "Palavra {name}",
+        "aurora": "Aurora",
+        "ragnarok": "Ragnarok",
+        "leviathan": "Leviatã",
+        "yggdrasil": "Yggdrasil",
+        "fenrir": "Fenrir",
+        "mimir": "Mímir",
+        "hel": "Hel",
+        "mjolnir": "Mjölnir",
+        "zephyr": "Zéfiro",
+        "svalinn": "Svalinn",
+        "zeus": "Zeus",
+        "hera": "Hera",
+        "poseidon": "Posídon",
+        "demeter": "Deméter",
+        "athena": "Atena",
+        "apollo": "Apolo",
+        "artemis": "Ártemis",
+        "ares": "Ares",
+        "aphrodite": "Afrodite",
+        "hephaestus": "Hefesto",
+        "hermes": "Hermes",
+        "dionysus": "Dioniso",
+        "hades": "Hades",
+        "persephone": "Perséfone",
+        "hecate": "Hécate",
+        "nemesis": "Nêmesis",
+        "tyche": "Tique"
+      },
+      "Corruption": {
+        "hunger": "Fome do Abismo",
+        "veil": "Véu do Abismo",
+        "gift": "Dádiva Sombria",
+        "crown": "Coroa do Eclipse"
+      },
+      "Overload": {
+        "physical": "Impacto Total",
+        "air": "Voo do Falcão",
+        "bolt": "Relâmpago Vivo",
+        "dark": "Banquete das Sombras",
+        "earth": "Muralha Viva",
+        "fire": "Erupção",
+        "ice": "Zero Absoluto",
+        "light": "Alvorada",
+        "poison": "Chuva Tóxica"
+      },
+      "Temper": {
+        "name": "Têmpera +{level}",
+        "none": "Sem têmpera"
+      },
+      "Resonance": {
+        "link1": "O primeiro elo se abriu.",
+        "slot2": "O segundo engaste se abriu.",
+        "slot3": "O terceiro engaste se abriu.",
+        "link2": "O segundo elo se abriu."
+      },
+      "Core": {
+        "name": "{tier} {of} ({from}, {purity})",
+        "summary": "Tier {tier}, {species}. Pureza {purity}, instabilidade {instability}.",
+        "fromMonster": "Essência cristalizada de <strong>{from}</strong>. Tier {tier}, elemento {element}, {species}. Pureza {purity}, instabilidade {instability}.",
+        "fromFusion": "Núcleo híbrido, nascido de dois outros. Tier {tier}, elemento {element}, {species}. Pureza {purity}, instabilidade {instability}.",
+        "fromNowhere": "Essência cristalizada de uma criatura poderosa. Tier {tier}, elemento {element}, {species}. Pureza {purity}, instabilidade {instability}.",
+        "use": "Use na forja para encantar um equipamento, criar um item mágico ou fundir com outro núcleo."
+      },
+      "Cost": {
+        "free": "Sem custo",
+        "none": "Só gasta o núcleo",
+        "enchant": "Taxa da forja",
+        "craft": "Base e taxa da forja",
+        "fuse": "Taxa da fusão",
+        "temper": "Carvão e aço",
+        "corrupt": "Preço do abismo",
+        "remove": "Taxa de extração"
+      },
+      "Bonus": {
+        "heat": "Calor da forja",
+        "bond": "Laço: {name}"
+      },
+      "Error": {
+        "reason": "{reason}",
+        "write": "A forja falhou ao gravar e tudo voltou ao que era. Tente de novo.",
+        "refused": "O sistema recusou o efeito e tudo voltou ao que era.",
+        "busy": "Espere: a forja ainda está trabalhando nisto.",
+        "gmOnly": "Só o mestre pode fazer isto.",
+        "owner": "Você não controla esta ficha.",
+        "locked": "Item corrompido: não aceita mais mudanças.",
+        "noItem": "Escolha um item.",
+        "noActor": "Escolha quem vai receber o efeito.",
+        "notForgeable": "Este item não aceita encanto.",
+        "notPlain": "A base precisa ser comum, sem qualidade nem núcleo.",
+        "noCore": "Este núcleo não existe mais.",
+        "noSlot": "Este engaste ainda está fechado.",
+        "slotUsed": "Este engaste já tem um núcleo.",
+        "slotBusy": "Tire o núcleo antes de fechar o engaste.",
+        "emptySlot": "Este engaste está vazio.",
+        "noName": "Dê um nome ao item.",
+        "noQuality": "Escolha uma qualidade.",
+        "unfit": "Esta qualidade não serve neste item.",
+        "ceiling": "Teto deste nível: {zenit}z em encantos por item.",
+        "repeated": "O item já tem esta qualidade.",
+        "needTwo": "Escolha dois núcleos.",
+        "sameCore": "É preciso ter dois núcleos.",
+        "needDark": "Precisa de um núcleo de trevas de tier 3 ou mais.",
+        "maxTemper": "A têmpera já está no máximo.",
+        "noFabula": "Sem Pontos de Fabula.",
+        "noZenit": "Faltam zenits: custa {zenit}, você tem {have}.",
+        "notEquipped": "Equipe o item antes.",
+        "empty": "Escolha um bônus ou um gatilho.",
+        "noThen": "Diga o que acontece quando o gatilho dispara.",
+        "noText": "Escreva o texto do lembrete.",
+        "needsItem": "\"Este item\" só faz sentido num equipamento.",
+        "notWeapon": "Só uma arma aceita: {what}.",
+        "badIf": "Este gatilho não aceita a condição \"{what}\".",
+        "twiceIf": "Cada condição só pode aparecer uma vez.",
+        "badWho": "Este gatilho não alcança {who}.",
+        "badThen": "Este gatilho não permite {what}.",
+        "badPair": "\"{what}\" não funciona com {who}.",
+        "weaponRetaliates": "Uma arma não pode revidar: use armadura, escudo, acessório ou a própria ficha.",
+        "durationOnItem": "Num item, o efeito dura enquanto ele estiver equipado.",
+        "noIP": "Adversários não têm PI.",
+        "ipOnlySelf": "PI só pode ser recuperado ou perdido por você."
+      },
+      "Warn": {
+        "risky": "Se falhar, cai para +{level}. Proteja para não perder nada.",
+        "forever": "Não tem volta: o item fica travado para novos encantos.",
+        "overload": "O núcleo se perde. {effect}",
+        "ceiling": "O nível do personagem limita este encanto a {zenit}z.",
+        "wordLost": "A Palavra {name} vai se calar.",
+        "wordBorn": "Desperta a Palavra {name}.",
+        "wordHint": "Os núcleos vibram juntos: algo quer despertar.",
+        "duoBorn": "Forma o duo {name}."
+      },
+      "Outcome": {
+        "enchant": "{core} em {item}",
+        "enchantFail": "{item} resistiu a {core}",
+        "craft": "Criado a partir de {base}",
+        "craftFail": "A criação com {base} não vingou",
+        "fuse": "{a} e {b} viraram um só",
+        "fuseFail": "{a} e {b} se repeliram",
+        "temper": "{item} saiu mais forte do fogo",
+        "temperFail": "{item} não aguentou o fogo",
+        "corrupt": "O abismo respondeu a {item}: {roll}",
+        "corruptRoll": "O abismo olha para {item}",
+        "overload": "{core} foi quebrado",
+        "remove": "Núcleo retirado de {item}",
+        "restore": "{item} voltou ao que era",
+        "resonance": "{item} chegou a {count} de Ressonância",
+        "compose": "{effect} em {target}",
+        "shattered": "{core} se desfez.",
+        "cracked": "{core} rachou e virou {tier}.",
+        "heat": "Calor {heat}: +{points} pontos na próxima tentativa.",
+        "paid": "{zenit} zenits gastos.",
+        "word": "Palavra {name} despertou! {text}",
+        "duo": "Duo {name}: {text}",
+        "equip": "Equipe o item para o efeito entrar na ficha.",
+        "fused": "Nasceu {core}.",
+        "accident": "Acidente! O núcleo saiu do controle e ficou mais forte.",
+        "rose": "A harmonia elevou o núcleo a {tier}.",
+        "fuseKept": "{core} saiu inteiro.",
+        "tempered": "+{level}: {text}.",
+        "temperLost": "Caiu para +{level}.",
+        "temperKept": "Continua em +{level}.",
+        "temperGuarded": "A proteção segurou: continua em +{level}.",
+        "sealed": "Item travado: não aceita mais mudanças.",
+        "slotFree": "O engaste ficou livre.",
+        "returned": "{core} voltou para a mochila.",
+        "restored": "Encantos, têmpera e preço desfeitos. O que foi mudado à mão ficou."
+      },
+      "Rite": {
+        "keraunos": {
+          "clock": "Raio de Zeus",
+          "text": "cada ataque seu que acerta enche 1 de 3 seções do Raio; com ele cheio, seu próximo ataque causa +{amount} de dano, ignora Resistências e Imunidades e, se acertar, esvazia o Raio"
+        },
+        "vow": {
+          "text": "quando um aliado com quem você tem laço sofre dano de um ataque ou magia, quem o feriu sofre {amount} de dano de luz"
+        },
+        "tide": {
+          "clock": "Maré de Posídon",
+          "text": "a maré sobe a cada rodada do conflito: você causa {steps} de dano, e então ela volta ao começo"
+        },
+        "harvest": {
+          "text": "sempre que alguém cura você, recupere também {amount} PM"
+        },
+        "strategy": {
+          "text": "+{amount} em todo teste que usa AST; quando você assume a Guarda, recupere {mind} PM",
+          "gain": "recupere {n} PM"
+        },
+        "paean": {
+          "text": "suas curas recuperam +{amount} PV para cada laço que você tem"
+        },
+        "hunt": {
+          "text": "contra um único alvo, seus ataques têm +{amount} de precisão e causam dano extra igual à metade do seu dado de DES"
+        },
+        "bloodlust": {
+          "text": "você causa +1 de dano para cada 10 PV que lhe faltam, até +{amount}"
+        },
+        "girdle": {
+          "text": "cada laço que você tem reduz em {amount} todo dano que você sofre"
+        },
+        "workshop": {
+          "text": "seus fragmentos elementais causam +{amount} de dano; quando um conflito começa, recupere {items} PI",
+          "gain": "recupere {n} PI"
+        },
+        "talaria": {
+          "text": "usar itens custa {amount} PI a menos (mínimo 1); quando um conflito termina, ganhe {zenit} zenit",
+          "gain": "ganhe {n} zenit"
+        },
+        "ecstasy": {
+          "text": "você causa +{amount} de dano para cada condição que está sofrendo"
+        },
+        "obol": {
+          "text": "quando um inimigo entra em Crise, recupere {amount} PV e {amount} PM",
+          "gain": "recupere {n} PV e {n} PM"
+        },
+        "seasons": {
+          "clock": "Inverno de Perséfone",
+          "text": "nas rodadas ímpares é primavera e você recupera {amount} PV; nas pares é inverno e você causa +{winter} de dano",
+          "gain": "primavera, recupere {n} PV"
+        },
+        "crossroads": {
+          "text": "suas magias causam +{amount} de dano para cada alvo atingido, em todos eles"
+        },
+        "hubris": {
+          "text": "quando alguém tira um acerto crítico contra você, sofre {amount} de dano de trevas e fica fraco"
+        },
+        "fortune": {
+          "clock": "Roda de Tique",
+          "text": "cada ataque ou magia que você erra dá +{amount} nos próximos, até três vezes; acertar zera a roda"
+        }
+      },
+      "Lore": {
+        "zephyr": "O vento oeste",
+        "zeus": "Keraunós, senhor do raio",
+        "hera": "Zígia, guardiã dos votos",
+        "poseidon": "Enosíctone, o que abala a terra",
+        "demeter": "Senhora da colheita",
+        "athena": "A de olhos de coruja",
+        "apollo": "Peã, o que cura",
+        "artemis": "Senhora da caça",
+        "ares": "Sede de guerra",
+        "aphrodite": "O cinto do desejo",
+        "hephaestus": "O ferreiro do Olimpo",
+        "hermes": "Viajante, mercador e ladrão",
+        "dionysus": "Lísio, o que liberta pela loucura",
+        "hades": "O óbolo da travessia",
+        "persephone": "A semente de romã",
+        "hecate": "Trívia, a das três faces",
+        "nemesis": "A que pune a sorte imerecida",
+        "tyche": "A roda da fortuna"
+      }
+    },
+    "Title": "Forja Arcana",
+    "Open": "Abrir a Forja Arcana",
+    "Cancel": "Cancelar",
+    "Close": "Fechar",
+    "Search": "Buscar",
+    "Keybinding": {
+      "name": "Abrir a Forja",
+      "hint": "Abre a Forja Arcana. Se ela já estiver aberta, fecha."
+    },
+    "Tab": {
+      "enchant": "Encantar",
+      "craft": "Criar",
+      "fuse": "Fundir",
+      "temper": "Temperar",
+      "compose": "Compor",
+      "grimoire": "Grimório"
+    },
+    "Forger": {
+      "title": "Quem está forjando",
+      "choose": "Quem está forjando: {name}. Trocar",
+      "scene": "Nesta cena",
+      "characters": "Personagens",
+      "npcs": "Adversários"
+    },
+    "Equipment": {
+      "title": "Equipamentos",
+      "equipped": "Equipado",
+      "locked": "Corrompido: não aceita mais encantos"
+    },
+    "Pips": {
+      "empty": "Engastes vazios: {count}",
+      "used": "{used} de {count} engastes ocupados: {list}"
+    },
+    "Socket": {
+      "title": "Engaste {n}",
+      "empty": "Engaste {n}, vazio",
+      "filled": "Engaste {n}: {core}",
+      "locked": "Engaste {n}, fechado. {how}",
+      "unlock": "Abrir o engaste {n} (mestre)",
+      "unlockLink": "Ligar os engastes {a} e {b} (mestre)",
+      "score": "nota {score}"
+    },
+    "Resonance": {
+      "link1": "Ressonância {now}. Com {at}, liga os engastes 1 e 2.",
+      "slot2": "Ressonância {now}. Com {at}, abre o 2º engaste.",
+      "slot3": "Ressonância {now}. Com {at}, abre o 3º engaste.",
+      "link2": "Ressonância {now}. Com {at}, liga os engastes 2 e 3.",
+      "full": "Ressonância {now}. Tudo aberto."
+    },
+    "Heat": {
+      "label": "Calor {heat}: +{points} pontos",
+      "hint": "Entra na próxima tentativa e zera quando der certo."
+    },
+    "Cores": {
+      "title": "Núcleos",
+      "make": "Criar um núcleo"
+    },
+    "Core": {
+      "tier": "T{tier}",
+      "purity": "Pureza",
+      "purityHint": "Quanto mais puro, menor a taxa da forja e maior o valor.",
+      "instability": "Instabilidade",
+      "instabilityHint": "Quanto mais instável, mais difícil o minigame."
+    },
+    "Offers": {
+      "title": "O que gravar",
+      "trigger": "Age sozinho quando a condição acontece"
+    },
+    "Ladder": {
+      "caption": "O que cada grau dá",
+      "below": "até {max}"
+    },
+    "Choice": {
+      "label": "Minigame",
+      "species": "Pela espécie do núcleo",
+      "speciesNamed": "Da espécie: {game}",
+      "random": "Sorteio"
+    },
+    "Bar": {
+      "have": "de {zenit}",
+      "free": "Sem custo",
+      "train": "Treinar",
+      "trainHint": "Joga sem gastar nada nem mudar o item.",
+      "direct": "Aplicar",
+      "directTitle": "Aplicar com que grau?",
+      "directHint": "Só o mestre: grava sem jogar."
+    },
+    "Triggers": {
+      "off": "Os gatilhos estão desligados no sistema: este efeito não vai agir sozinho. Ligue Elementos de Regra nas opções de automação.",
+      "open": "Abrir automação"
+    },
+    "Enchant": {
+      "sum": "O que ele faz na ficha",
+      "action": "Forjar",
+      "playing": "{quality} em {item}",
+      "slotUsed": "Este engaste já tem um núcleo.",
+      "allUsed": "Todos os engastes abertos estão ocupados. Remova um encanto ou ganhe Ressonância.",
+      "goFree": "Ir ao engaste livre",
+      "noOffer": "Este núcleo não tem o que gravar aqui.",
+      "failCrack": "O item não muda. O núcleo racha e vira T{tier}. +1 Calor.",
+      "failShatter": "O item não muda. O núcleo se desfaz. +1 Calor.",
+      "note": "O núcleo é gasto ao gravar."
+    },
+    "Unlock": {
+      "title": "Abrir engaste",
+      "slot": "{name} passa a ter {slots} engastes abertos, sem esperar a Ressonância."
+    },
+    "Overload": {
+      "button": "Sobrecarregar",
+      "hint": "Quebra o núcleo por um efeito forte e curto. O engaste fica livre.",
+      "title": "Sobrecarregar {core}",
+      "confirm": "O encanto dele some do item e o engaste fica livre.",
+      "yes": "Quebrar o núcleo",
+      "which": "Qual núcleo quebrar?",
+      "next": "Continuar"
+    },
+    "Remove": {
+      "button": "Remover encanto",
+      "hint": "O núcleo volta para a mochila.",
+      "confirm": "{core} sai do item e volta para a mochila. O resto continua como está.",
+      "confirmCost": "{core} sai do item, por {cost}, e volta para a mochila. O resto continua como está.",
+      "yes": "Remover"
+    },
+    "Craft": {
+      "action": "Criar item",
+      "base": "Base",
+      "kind": "Tipo de base",
+      "search": "Buscar uma base",
+      "own": "Da sua mochila",
+      "world": "Deste mundo",
+      "shelf": "Do compêndio",
+      "none": "Nenhuma base comum deste tipo.",
+      "start": {
+        "title": "Escolha uma base",
+        "text": "Uma peça comum, sem qualidade. O núcleo escolhido vira o primeiro encanto dela."
+      },
+      "autoName": "{base} de {element}",
+      "name": "Nome do item",
+      "image": "Trocar a imagem",
+      "from": "feito de {base}",
+      "fail": "O item não nasce. O núcleo racha.",
+      "needCore": "Falta um núcleo.",
+      "free": "Sem cobrar {currency}",
+      "playing": "Criando {name}"
+    },
+    "Fuse": {
+      "action": "Fundir",
+      "bond": "Laço",
+      "bondHint": "Um laço seu acalma os dois núcleos: menos instabilidade no híbrido.",
+      "noBond": "Sem laço",
+      "noBonds": "Este personagem ainda não tem laços.",
+      "strength": "Força {value}",
+      "vessel": "{n}º núcleo",
+      "vesselHint": "Clique num núcleo ou arraste até aqui",
+      "remove": "Tirar {name}",
+      "start": "Escolha dois núcleos à direita.",
+      "oneMore": "Falta mais um.",
+      "needTwo": "Escolha dois núcleos.",
+      "child": "Híbrido de {element}",
+      "tier": "Tier",
+      "tierRise": "T{tier}, ou T{next} com Obra-Prima",
+      "species": "Espécie",
+      "about": "perto de {value}",
+      "accident": "Dois núcleos iguais: {chance} de chance de Acidente. O elemento e a espécie são sorteados, e o tier sobe 1.",
+      "note": "Os dois núcleos são gastos.",
+      "playing": "{a} com {b}"
+    },
+    "Temper": {
+      "action": "Temperar para +{level}",
+      "actionMax": "No limite",
+      "level": "Têmpera +{level}",
+      "steps": "Níveis da têmpera",
+      "safe": "Seguro",
+      "risky": "Pode cair",
+      "maxed": "Este item já está em +5.",
+      "protect": "Proteção",
+      "safeHint": "Até +3 não há risco: uma falha só dá Calor. A proteção aparece a partir de +4.",
+      "protection": {
+        "none": {
+          "name": "Nenhuma",
+          "text": "Se falhar, o item desce um nível."
+        },
+        "zenit": {
+          "name": "Selo de zenit",
+          "text": "Mais {zenit}. Se falhar, o nível não cai."
+        },
+        "fabula": {
+          "name": "Ponto de Fabula",
+          "text": "Gasta 1. Se falhar, o nível não cai."
+        }
+      },
+      "noteSafe": "Se falhar, o item só ganha Calor.",
+      "noteRisky": "Se falhar, o item volta para +{level}.",
+      "noteProtected": "Protegido: se falhar, o nível não cai.",
+      "playing": "{item} para +{level}"
+    },
+    "Corrupt": {
+      "title": "Corromper",
+      "text": "Aposta sem volta: 1d4 decide o que o abismo devolve, e o item nunca mais aceita encantos.",
+      "need": "Precisa de um núcleo de trevas T3 ou T4.",
+      "already": "Este item já foi corrompido.",
+      "with": "Usar {core}",
+      "confirmTitle": "Corromper {item}?",
+      "confirm": "{core} é gasto e {item} muda para sempre. Isto não tem desfazer.",
+      "yes": "Corromper",
+      "playing": "Corrompendo {item}",
+      "cost": "Custa {cost}. Falhar no jogo rola dois dados e fica com o pior; um Mítico, com o melhor."
+    },
+    "Compose": {
+      "recipes": "Receitas",
+      "new": "Começar outra",
+      "examples": "Exemplos para começar",
+      "noRecipes": "Nenhuma receita guardada. As que você guardar aparecem também em Encantar.",
+      "name": "Nome do efeito",
+      "namePlaceholder": "Fúria do Lobo",
+      "needName": "Dê um nome antes de guardar.",
+      "image": "Trocar a imagem",
+      "passive": "O tempo todo",
+      "addPassive": "Bônus",
+      "trigger": "Gatilho",
+      "when": "Quando",
+      "noTrigger": "nada (só bônus)",
+      "triggerHint": "Escolha um momento para o efeito agir sozinho na ficha.",
+      "if": "se",
+      "andIf": "e se",
+      "addIf": "Condição",
+      "then": "então",
+      "addThen": "Consequência",
+      "who": "em",
+      "and": "e",
+      "valid": "Vale",
+      "crisis": {
+        "none": "sempre",
+        "active": "só em Crise",
+        "inactive": "só fora de Crise"
+      },
+      "drop": "Tirar",
+      "reading": "Como vai aparecer",
+      "where": "Onde gravar",
+      "target": {
+        "item": {
+          "name": "Num item",
+          "text": "Vale para quem estiver com ele equipado."
+        },
+        "actor": {
+          "name": "Numa pessoa",
+          "text": "Bênção direta em {name}, sem item."
+        }
+      },
+      "item": "Item",
+      "duration": "Dura",
+      "native": "Vira um efeito do próprio sistema: dá para ver e editar na ficha, na aba Efeitos.",
+      "start": "Comece por um bônus ou por um gatilho.",
+      "save": "Guardar receita",
+      "saveHint": "Fica no mundo e passa a aparecer em Encantar.",
+      "saved": "{name} guardada.",
+      "delete": "Apagar receita",
+      "deleteConfirm": "Apagar a receita {name}? Os itens que já a usam não mudam.",
+      "engrave": "Gravar em {item}",
+      "bless": "Abençoar {name}",
+      "locked": {
+        "title": "Só o mestre compõe nesta mesa",
+        "text": "Ele pode liberar isto nas configurações do módulo, em Jogadores podem compor."
+      }
+    },
+    "Grimoire": {
+      "how": "Como funciona",
+      "words": "Palavras de Núcleo",
+      "duos": "Duos",
+      "fusion": "Tabela de fusão",
+      "games": "Minigames",
+      "wordsIntro": "Uma sequência exata de elementos, na ordem dos engastes, desperta uma palavra. Só funciona em item comum, sem qualidade.",
+      "duosIntro": "Dois elementos em engastes ligados despertam um efeito a mais. A ordem não importa.",
+      "fusionIntro": "O elemento que nasce de cada par. Cruze a linha com a coluna.",
+      "gamesIntro": "Cada espécie de núcleo chama um minigame. Treinar aqui não gasta nada.",
+      "gameSpecies": "Núcleos de {species}",
+      "unknown": "Palavra por descobrir",
+      "secret": "Pede {count} núcleos em sequência.",
+      "known": "Descoberta",
+      "reveal": "Revelar ao grupo",
+      "pantheon": {
+        "olympus": "Panteão do Olimpo",
+        "underworld": "Submundo e Destino",
+        "north": "Canto do Norte"
+      }
+    },
+    "How": {
+      "drop": {
+        "title": "Vença",
+        "text": "Um adversário derrotado deixa um núcleo. O mestre o extrai pela ficha dele e entrega a alguém."
+      },
+      "bench": {
+        "title": "Encaixe",
+        "text": "Escolha o equipamento, o engaste e o núcleo. Depois, o que gravar."
+      },
+      "play": {
+        "title": "Jogue",
+        "text": "A nota do minigame decide o grau. O que cada grau dá está escrito antes de você começar."
+      },
+      "wear": {
+        "title": "Use",
+        "text": "O efeito vai direto para a ficha de quem equipar o item. Desequipou, ele para."
+      },
+      "cuts": "O corte da gema é o tier",
+      "tier1": "Adversário comum",
+      "tier2": "Elite",
+      "tier3": "Campeão",
+      "tier4": "Campeão que vale por 4 ou mais",
+      "heat": {
+        "title": "Calor",
+        "text": "Cada falha esquenta o item: +3 pontos por Calor na próxima tentativa, até 5. Zera no sucesso."
+      },
+      "resonance": {
+        "title": "Ressonância",
+        "text": "Item encantado ganha 1 a cada combate em que esteve equipado. É o arco do disco: 5, 12, 25 e 40 abrem elos e engastes."
+      },
+      "links": {
+        "title": "Elos",
+        "text": "Engastes ligados conversam: elementos iguais se reforçam, e certos pares viram um Duo."
+      },
+      "fabula": {
+        "title": "Ponto de Fabula",
+        "text": "Durante o jogo, a tecla F gasta 1 ponto: tudo fica lento por 5 segundos e um erro é perdoado."
+      },
+      "undo": {
+        "title": "Desfazer",
+        "text": "Escolha um engaste ocupado em Encantar para remover o encanto ou desfazer tudo. Os núcleos voltam para a mochila."
+      }
+    },
+    "Play": {
+      "score": "Nota {score}",
+      "training": "treino",
+      "attribute": "Atributo que mais ajuda",
+      "progress": "Progresso",
+      "leave": "Sair",
+      "leaveTitle": "Sair da forja?",
+      "leaveFree": "Nada foi gasto. Você volta para a bancada.",
+      "leaveForfeit": "Largar agora conta como falha: o núcleo sofre as consequências.",
+      "leaveYes": "Sair",
+      "leaveNo": "Continuar",
+      "fabula": "Ponto de Fabula",
+      "fabulaHint": "Câmera lenta por 5 segundos e um erro perdoado.",
+      "noFabula": "{name} não tem mais Pontos de Fabula."
+    },
+    "Result": {
+      "done": "Feito",
+      "failed": "Falhou",
+      "training": "Treino, nada mudou",
+      "wouldGive": "Valendo, daria: {text}",
+      "wouldFail": "Valendo, teria falhado.",
+      "nothing": "Nada é gravado.",
+      "fabula": "+{count} Ponto de Fabula",
+      "openItem": "Abrir item",
+      "openSheet": "Abrir ficha",
+      "again": "Forjar outro",
+      "back": "Voltar"
+    },
+    "Empty": {
+      "actor": {
+        "title": "Ninguém para forjar",
+        "gm": "Crie um personagem ou selecione um token.",
+        "player": "Peça ao mestre um personagem que seja seu."
+      },
+      "equipment": {
+        "title": "Nada para encantar",
+        "text": "Dê uma arma, armadura, escudo ou acessório a este personagem, ou crie um item agora.",
+        "action": "Criar um item"
+      },
+      "cores": {
+        "title": "Nenhum núcleo",
+        "gm": "Núcleos vêm de adversários derrotados: abra a ficha de um e use a gema do cabeçalho. Ou crie um agora.",
+        "player": "Núcleos vêm de adversários derrotados. Depois da luta, peça ao mestre para extrair."
+      },
+      "offers": {
+        "title": "Nada a gravar aqui",
+        "text": "Este núcleo não combina com este equipamento. Tente outro."
+      }
+    },
+    "Extract": {
+      "button": "Extrair núcleo",
+      "title": "Extrair núcleo de {name}",
+      "condition": "Como ele caiu?",
+      "normal": {
+        "name": "Derrotado",
+        "text": "O núcleo sai como é."
+      },
+      "weakness": {
+        "name": "Pela fraqueza",
+        "text": "Mais puro, um pouco mais instável."
+      },
+      "overkill": {
+        "name": "Com parte quebrada ou crítico",
+        "text": "Sobe 1 tier e sai mais puro."
+      },
+      "element": "Elemento",
+      "auto": "Pelas afinidades dele",
+      "tier": "Tier",
+      "to": "Entregar a",
+      "world": "Ninguém: guardar no mundo",
+      "numbers": "Pureza {purity}, instabilidade {instability}",
+      "ok": "Entregar",
+      "given": "{core} foi para {name}.",
+      "kept": "{core} está nos itens do mundo."
+    },
+    "Harvest": {
+      "title": "Núcleos à vista",
+      "extract": "Extrair",
+      "done": "Extraído",
+      "gone": "{name} não está mais no mundo."
+    },
+    "Sheet": {
+      "open": "Abrir na Forja",
+      "forge": "Forjar {name}",
+      "useCore": "{core}. Usar na forja"
+    },
+    "Chat": {
+      "open": "Abrir na forja"
+    },
+    "Live": {
+      "title": "{name} na forja",
+      "notice": "{name} está forjando",
+      "watch": "Assistir",
+      "cheer": "Torcer",
+      "help": "Ajudar (+{points})",
+      "helpHint": "O laço de {name} com {target} soma pontos, uma vez por forja.",
+      "sent": "Ajuda enviada",
+      "helped": "{name} ajuda: +{points}",
+      "cheered": "{name} torce por você",
+      "left": "A transmissão parou."
+    },
+    "Error": {
+      "unknown": "Algo deu errado. Nada foi gasto.",
+      "view": "Esta tela não abriu. As outras continuam funcionando.",
+      "closed": "O mestre fechou a forja por enquanto.",
+      "notYours": "{name} não está com quem forja. Passe o item para a mochila antes.",
+      "notForgeable": "{name} não aceita encantos."
+    },
+    "Settings": {
+      "open": {
+        "name": "Forja aberta aos jogadores",
+        "hint": "Desligada, só o mestre abre a forja."
+      },
+      "costs": {
+        "name": "Cobrar zenit",
+        "hint": "Forjar custa o zenit mostrado na barra."
+      },
+      "levelCap": {
+        "name": "Teto de valor por nível",
+        "hint": "Limita o valor dos itens pelo nível, como no livro básico: 500, 1000, 1500, 2000 e sem teto."
+      },
+      "startSlots": {
+        "name": "Engastes de um item novo",
+        "hint": "Quantos engastes um equipamento já tem antes de ganhar Ressonância.",
+        "one": "1",
+        "two": "2",
+        "three": "3"
+      },
+      "coreDrops": {
+        "name": "Oferecer núcleos dos derrotados",
+        "hint": "Quando um adversário chega a 0 PV, o mestre recebe um cartão discreto para extrair o núcleo."
+      },
+      "playerCompose": {
+        "name": "Jogadores podem compor",
+        "hint": "Libera a tela Compor, onde se monta qualquer efeito."
+      },
+      "gameChoice": {
+        "name": "Minigame preferido",
+        "hint": "Dá para trocar a qualquer hora na barra da forja."
+      },
+      "spectate": {
+        "name": "Avisar quando alguém forja",
+        "hint": "Mostra um aviso para assistir, torcer e ajudar."
+      },
+      "accessible": {
+        "name": "Minigames mais calmos",
+        "hint": "Mais tempo e alvos maiores. A nota máxima continua possível."
+      },
+      "sound": {
+        "name": "Sons da forja",
+        "hint": "O volume segue o controle Interface do Foundry."
+      }
+    },
+    "Restore": {
+      "button": "Desfazer tudo",
+      "hint": "Tira encantos e têmpera. Os núcleos voltam para a mochila.",
+      "confirm": "{item} volta a ser como era antes da forja. Os núcleos voltam para a mochila; a Ressonância fica.",
+      "yes": "Desfazer tudo"
+    },
+    "Game": {
+      "combo": "Sequência ×{count}",
+      "ring": {
+        "name": "Anel de Julgamento",
+        "how": "Aperte quando o ponteiro passar pela fatia acesa. A ponta dourada, no fim dela, vale mais, mas passar do ponto perde a fatia.",
+        "keys": "Espaço ou clique",
+        "press": "Golpear",
+        "lap": "Volta {lap} de {total}"
+      },
+      "sigil": {
+        "name": "Caligrafia de Sigilos",
+        "how": "Cubra cada sigilo com um traço firme, sem sair da linha. Repassar por cima borra e tira pontos.",
+        "keys": "Arraste com o mouse ou o dedo; no teclado, guie o pincel com as setas",
+        "done": "Dar por pronto",
+        "previous": "Nó anterior",
+        "next": "Próximo nó",
+        "link": "Ligar este nó",
+        "node": "Nó {node}",
+        "count": "Sigilo {sigil} de {total}"
+      },
+      "thermal": {
+        "name": "Equilíbrio Térmico",
+        "how": "Segure para a faixa subir, solte para descer, e mantenha o calor dentro dela. O miolo rende mais, e cada centelha pega vale um bônus.",
+        "keys": "Segure Espaço ou o clique",
+        "hold": "Segurar para aquecer",
+        "up": "Subir a faixa",
+        "down": "Descer a faixa"
+      },
+      "seals": {
+        "name": "Sequência de Selos",
+        "how": "Repita as setas antes que a pressão acabe. Selo rachado pede a direção contrária.",
+        "keys": "Setas ou WASD, os botões do palco ou deslizar o dedo",
+        "left": "Esquerda",
+        "up": "Cima",
+        "down": "Baixo",
+        "right": "Direita",
+        "row": "Fileira {row} de {total}",
+        "cracked": "Rachado: contrário de {direction}"
+      },
+      "wave": {
+        "name": "Osciloscópio Arcano",
+        "how": "Ajuste ritmo, altura e fase até a sua onda cobrir a do núcleo, e segure a sintonia até o aro fechar. São três ondas.",
+        "keys": "A D ritmo, W S altura, Q E fase; ou arraste a onda e os botões",
+        "tuning": "Sintonia {value}%",
+        "freqDown": "Abrir as ondas",
+        "freqUp": "Apertar as ondas",
+        "ampDown": "Baixar a onda",
+        "ampUp": "Levantar a onda",
+        "phaseDown": "Recuar a fase",
+        "phaseUp": "Avançar a fase"
+      },
+      "matrix": {
+        "name": "Matriz Alquímica",
+        "how": "Cubra a forma inteira e encoste cores iguais: a cor do núcleo vale em dobro. As casas marcadas pedem uma cor. Sem relógio.",
+        "keys": "Arraste as peças; botão direito ou R gira. No teclado: setas movem, Q E trocam de peça, Espaço coloca, F conclui",
+        "previous": "Peça anterior",
+        "next": "Próxima peça",
+        "rotate": "Girar",
+        "place": "Colocar ou retirar",
+        "finish": "Concluir",
+        "lifts": "Retiradas livres: {count}",
+        "left": "Peças no estojo: {count}"
+      },
+      "prune": {
+        "name": "Lapidação de Impurezas",
+        "how": "Corte cada bolha pelo meio quando o anel branco acender. Cortes seguidos rendem mais; levante a lâmina para passar pelas veias douradas.",
+        "keys": "Risque com o mouse ou o dedo; no teclado, setas escolhem a bolha e Espaço corta",
+        "next": "Próxima bolha",
+        "cut": "Cortar",
+        "integrity": "Cristal {value}%",
+        "element": {
+          "air": "Ar: as bolhas derivam sobre a pedra",
+          "bolt": "Raio: tudo amadurece mais depressa",
+          "dark": "Trevas: os brotos nascem escondidos",
+          "earth": "Terra: quebre a casca antes, corte depois",
+          "fire": "Fogo: as bolhas maduram de repente",
+          "ice": "Gelo: as veias trincam com mais força",
+          "light": "Luz: há uma veia pura a mais",
+          "poison": "Veneno: bolha estourada deixa um broto"
+        }
+      },
+      "orbit": {
+        "name": "Canalização em Órbita",
+        "how": "Toque o orbe quando o anel encostar nele, e leve o cursor por entre as faíscas.",
+        "keys": "Mouse ou toque; no teclado, setas desviam e Espaço acerta o próximo orbe",
+        "tap": "Acertar o orbe",
+        "element": {
+          "air": "Ar: os orbes correm pela órbita",
+          "bolt": "Raio: o compasso é mais rápido",
+          "dark": "Trevas: o anel some antes de encostar",
+          "earth": "Terra: faíscas grandes e lentas",
+          "fire": "Fogo: as faíscas se dividem no caminho",
+          "ice": "Gelo: o anel se arrasta no fim",
+          "light": "Luz: orbes gêmeos, um de cada lado",
+          "poison": "Veneno: orbe perdido deixa uma nuvem"
+        }
+      },
+      "duel": {
+        "name": "Duelo de Vontades",
+        "how": "Apare quando os dois arcos se encontrarem na frente do escudo. No fim, aperte sem parar para vencer o choque.",
+        "keys": "Espaço, Enter, clique ou toque",
+        "parry": "Aparar",
+        "pushNow": "Empurre!",
+        "holdNow": "Segure!",
+        "element": {
+          "air": "Ar: golpes em sequência",
+          "bolt": "Raio: rajadas de três golpes",
+          "dark": "Trevas: garra que não cintila é finta",
+          "earth": "Terra: golpes pesados, choque mais forte",
+          "fire": "Fogo: o choque final empurra mais",
+          "ice": "Gelo: o golpe demora a descer",
+          "light": "Luz: ritmo que muda, com fintas",
+          "poison": "Veneno: golpe sofrido custa mais"
+        }
+      },
+      "circuit": {
+        "name": "Circuito de Éter",
+        "how": "Gire os canos para ligar o cristal à lâmina. Passe pelas estrelas, fuja dos alarmes e feche o caminho antes do pulso.",
+        "keys": "Clique gira, botão direito desgira; no teclado, setas, E e Q. Enter ou o cristal solta o pulso",
+        "next": "Próxima peça",
+        "turn": "Girar",
+        "launch": "Soltar o pulso",
+        "stars": "Estrelas {value}/{total}",
+        "element": {
+          "air": "Ar: o vento gira peças soltas",
+          "bolt": "Raio: o pulso é mais veloz",
+          "dark": "Trevas: há peças veladas até você tocar",
+          "earth": "Terra: mais peças travadas",
+          "fire": "Fogo: o pulso acelera pelo caminho",
+          "ice": "Gelo: quebre o gelo antes de girar",
+          "light": "Luz: uma estrela a mais",
+          "poison": "Veneno: alarmes a mais, e mais caros"
+        }
+      },
+      "dual": {
+        "name": "Pêndulo de Dualidade",
+        "how": "Bata do lado certo quando a gema cruzar a linha. Segure as gemas longas até o fim.",
+        "keys": "A ou ← de um lado, L ou → do outro, Espaço nos dois; no mouse, clique no lado ou na bigorna para os dois",
+        "left": "Esquerda",
+        "right": "Direita",
+        "both": "Os dois",
+        "element": {
+          "air": "Ar: as gemas balançam na descida",
+          "bolt": "Raio: o compasso é mais rápido",
+          "dark": "Trevas: as gemas somem perto da linha",
+          "earth": "Terra: mais batidas dos dois lados",
+          "fire": "Fogo: o compasso aperta até o fim",
+          "ice": "Gelo: mais gemas longas",
+          "light": "Luz: gemas trocam de pista",
+          "poison": "Veneno: não bata nas gemas podres"
+        }
+      },
+      "chart": {
+        "name": "Cartografia Astral",
+        "how": "Escolha vetores, inteiros ou moídos, até pousar no meio da constelação. Desvie das fendas; o vórtice é atalho. Sem relógio.",
+        "keys": "Clique no vetor e de novo para lançar; no teclado, 1 a 4 ou setas escolhem, ↑ ↓ moem, Espaço lança, P pousa",
+        "next": "Próximo vetor",
+        "grind": "Moer",
+        "go": "Lançar",
+        "land": "Pousar aqui",
+        "steps": "Lance {value}, meta {par}"
+      }
+    }
+  }
+}

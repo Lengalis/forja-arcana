@@ -1,0 +1,1403 @@
+{
+  "FUF": {
+    "Grade": {
+      "fail": "Failure",
+      "normal": "Normal",
+      "great": "Great",
+      "masterwork": "Masterwork",
+      "mythic": "Mythic"
+    },
+    "Tier": {
+      "1": "Shard",
+      "2": "Pure Core",
+      "3": "Regal Heart",
+      "4": "Mythic Relic"
+    },
+    "Rules": {
+      "unnamed": "Unnamed enchantment",
+      "Element": {
+        "physical": "physical",
+        "air": "air",
+        "bolt": "bolt",
+        "dark": "dark",
+        "earth": "earth",
+        "fire": "fire",
+        "ice": "ice",
+        "light": "light",
+        "poison": "poison"
+      },
+      "OfElement": {
+        "physical": "physical",
+        "air": "air",
+        "bolt": "bolt",
+        "dark": "dark",
+        "earth": "earth",
+        "fire": "fire",
+        "ice": "ice",
+        "light": "light",
+        "poison": "poison"
+      },
+      "Species": {
+        "beast": "beasts",
+        "construct": "constructs",
+        "demon": "demons",
+        "elemental": "elementals",
+        "humanoid": "humanoids",
+        "monster": "monsters",
+        "plant": "plants",
+        "undead": "undead"
+      },
+      "Kin": {
+        "beast": "a beast",
+        "construct": "a construct",
+        "demon": "a demon",
+        "elemental": "an elemental",
+        "humanoid": "a humanoid",
+        "monster": "a monster",
+        "plant": "a plant",
+        "undead": "an undead"
+      },
+      "Resource": {
+        "hp": "HP",
+        "mp": "MP",
+        "ip": "IP"
+      },
+      "Of": {
+        "melee": "with melee attacks",
+        "ranged": "with ranged attacks",
+        "spell": "with spells"
+      },
+      "Reach": {
+        "all": "Any damage",
+        "melee": "Melee",
+        "ranged": "Ranged",
+        "spell": "Spells"
+      },
+      "Check": {
+        "all": "to all Checks",
+        "accuracyCheck": "to Accuracy Checks",
+        "accuracyMelee": "to melee Accuracy Checks",
+        "accuracyRanged": "to ranged Accuracy Checks",
+        "magicCheck": "to Magic Checks",
+        "opposedCheck": "to Opposed Checks",
+        "openCheck": "to Open Checks"
+      },
+      "Defense": {
+        "def": "Defense",
+        "mdef": "Magic Defense",
+        "init": "Initiative"
+      },
+      "Affinity": {
+        "rs": "Resistance to",
+        "im": "Immunity to",
+        "ab": "Absorption of",
+        "vu": "Vulnerability to"
+      },
+      "Status": {
+        "all": "All statuses"
+      },
+      "Way": {
+        "up": "goes up one die",
+        "down": "goes down one die"
+      },
+      "Side": {
+        "incoming": "that you receive",
+        "outgoing": "that you cause"
+      },
+      "Convert": {
+        "attack": "your attacks",
+        "spell": "your spells",
+        "all": "all your damage"
+      },
+      "Pierce": {
+        "resistances": "Resistances",
+        "immunities": "Resistances and Immunities"
+      },
+      "Scope": {
+        "item": "with this item",
+        "any": "with anything"
+      },
+      "Count": {
+        "single": "A single target",
+        "multiple": "Two or more targets"
+      },
+      "Parity": {
+        "even": "Even Result",
+        "odd": "Odd Result"
+      },
+      "Who": {
+        "self": "you",
+        "target": "the target",
+        "source": "whoever caused it",
+        "scene": "everyone in the scene"
+      },
+      "Duration": {
+        "none": "Until removed",
+        "endOfTurn": "Until the end of your turn",
+        "startOfTurn": "Until the start of your next turn",
+        "endOfRound": "Until the end of the round",
+        "endOfScene": "Until the end of the scene",
+        "rest": "Until you rest"
+      },
+      "Field": {
+        "amount": "Amount",
+        "scope": "Applies to",
+        "element": "Element",
+        "resource": "Resource",
+        "level": "Affinity",
+        "status": "Status",
+        "attribute": "Attribute",
+        "way": "Direction",
+        "side": "Which side",
+        "what": "Ignores",
+        "local": "With what",
+        "state": "Status",
+        "species": "Species",
+        "count": "Targets",
+        "parity": "Result",
+        "text": "Text",
+        "mind": "MP",
+        "items": "IP",
+        "zenit": "Zenit",
+        "winter": "Winter damage"
+      },
+      "Label": {
+        "passives": {
+          "ownDamage": "This item's damage",
+          "ownAccuracy": "This item's accuracy",
+          "ownType": "This item's element",
+          "damage": "Damage dealt",
+          "guard": "Less damage taken",
+          "accuracy": "Check bonus",
+          "defense": "Defenses and Initiative",
+          "resource": "Maximum HP, MP or IP",
+          "affinity": "Affinity",
+          "immunity": "Status immunity",
+          "attribute": "Attribute die size",
+          "recovery": "Stronger recovery",
+          "convert": "Change damage element",
+          "critical": "Easier criticals",
+          "thrift": "Cheaper spells",
+          "pierce": "Ignore affinities",
+          "leech": "Steal life"
+        },
+        "when": {
+          "cause": "you deal damage",
+          "hurt": "you suffer damage",
+          "hit": "you hit with an attack",
+          "crit": "you score a critical success",
+          "fumble": "you fumble an attack",
+          "spell": "you cast a spell",
+          "turnStart": "your turn starts",
+          "turnEnd": "your turn ends",
+          "roundStart": "a round starts",
+          "combatStart": "a conflict starts",
+          "combatEnd": "a conflict ends",
+          "crisis": "you enter Crisis",
+          "afflicted": "you suffer the status"
+        },
+        "if": {
+          "foe": "the other side suffers",
+          "species": "the other side is",
+          "bond": "you have a Bond with the target",
+          "self": "you suffer",
+          "element": "the damage is",
+          "weakness": "the damage hits a Vulnerability",
+          "count": "the number of targets is",
+          "parity": "the Check gives"
+        },
+        "then": {
+          "recover": "recover",
+          "lose": "lose",
+          "extra": "deal extra damage",
+          "reduce": "reduce the damage",
+          "retaliate": "strike back",
+          "damage": "suffer damage",
+          "status": "receive a status",
+          "cleanse": "clear statuses",
+          "say": "show a reminder"
+        }
+      },
+      "Phrase": {
+        "always": "When {when}, {then}",
+        "when": "When {when}, if {if}, {then}",
+        "crisis": {
+          "active": "While you are in Crisis: {text}",
+          "inactive": "While you are not in Crisis: {text}"
+        },
+        "brief": {
+          "active": "{text} in Crisis",
+          "inactive": "{text} out of Crisis"
+        },
+        "duration": {
+          "endOfTurn": "Lasts until the end of your turn.",
+          "startOfTurn": "Lasts until the start of your next turn.",
+          "endOfRound": "Lasts until the end of the round.",
+          "endOfScene": "Lasts until the end of the scene.",
+          "rest": "Lasts until you rest."
+        }
+      },
+      "Passive": {
+        "ownDamage": "{n} damage with this item",
+        "ownAccuracy": "{n} accuracy with this item",
+        "ownType": "this item deals {of} damage",
+        "damage": "{n} damage",
+        "damageElement": "{n} {of} damage",
+        "damageSpecies": "{n} damage against {species}",
+        "guard": "you suffer {n} less damage",
+        "guardElement": "you suffer {n} less {of} damage",
+        "guardSpecies": "you suffer {n} less damage from {species}",
+        "exposed": "you suffer {n} more damage",
+        "exposedElement": "you suffer {n} more {of} damage",
+        "exposedSpecies": "you suffer {n} more damage from {species}",
+        "accuracy": "{n} {scope}",
+        "defense": "{n} {scope}",
+        "resource": "{n} maximum {resource}",
+        "rs": "Resistance to {element}",
+        "im": "Immunity to {element}",
+        "ab": "Absorption of {element}",
+        "vu": "Vulnerability to {element}",
+        "immune": "immunity to {status}",
+        "immuneAll": "immunity to all statuses",
+        "attributeUp": "your {attribute} die goes up one size",
+        "attributeDown": "your {attribute} die goes down one size",
+        "incoming": "you recover {n} extra {resource} when healed",
+        "outgoing": "your healing recovers {n} extra {resource}",
+        "convert": {
+          "attack": "your attacks deal {of} damage",
+          "spell": "your spells deal {of} damage",
+          "all": "all your damage becomes {of}"
+        },
+        "critical": "your attacks are critical on matching dice of {n} or higher",
+        "thrift": "spells of {least} MP or more cost {n} less MP",
+        "pierce": "your attacks ignore {what}",
+        "pierceItem": "attacks with this item ignore {what}",
+        "leech": "you recover HP equal to half the damage of your attacks",
+        "leechItem": "you recover HP equal to half the damage dealt with this item",
+        "precision": "{n} accuracy"
+      },
+      "When": {
+        "cause": "you deal damage",
+        "causeItem": "you deal damage with this item",
+        "hurt": "you suffer damage",
+        "hit": "you hit with an attack",
+        "hitItem": "you hit with this item",
+        "crit": "you score a critical success on an attack",
+        "critItem": "you score a critical success with this item",
+        "fumble": "you fumble an attack",
+        "fumbleItem": "you fumble with this item",
+        "spell": "you cast a spell",
+        "turnStart": "your turn starts",
+        "turnEnd": "your turn ends",
+        "roundStart": "a round starts",
+        "combatStart": "a conflict starts",
+        "combatEnd": "a conflict ends",
+        "crisis": "you enter Crisis",
+        "afflicted": "you become {status}"
+      },
+      "If": {
+        "foe": "the other creature is {status}",
+        "foeCrisis": "the other creature is in Crisis",
+        "species": "the other creature is {species}",
+        "bond": "you have a Bond with the target",
+        "self": "you are {status}",
+        "selfCrisis": "you are in Crisis",
+        "element": "the damage is {of}",
+        "weakness": "the target is vulnerable to that damage",
+        "weaknessSelf": "you are vulnerable to that damage",
+        "single": "there is a single target",
+        "multiple": "there are two or more targets",
+        "even": "the Result is even",
+        "odd": "the Result is odd"
+      },
+      "Then": {
+        "recover": {
+          "self": "recover {n} {resource}",
+          "target": "the target recovers {n} {resource}",
+          "scene": "everyone in the scene recovers {n} {resource}"
+        },
+        "lose": {
+          "self": "lose {n} {resource}",
+          "target": "the target loses {n} {resource}",
+          "source": "whoever dealt the damage loses {n} {resource}",
+          "scene": "everyone in the scene loses {n} {resource}"
+        },
+        "extra": "deal {n} extra damage",
+        "reduce": "reduce that damage by {n}",
+        "retaliate": "whoever dealt the damage suffers {n} {of} damage",
+        "damage": {
+          "self": "suffer {n} {of} damage",
+          "scene": "everyone in the scene suffers {n} {of} damage"
+        },
+        "status": {
+          "self": "you become {status}",
+          "target": "the target becomes {status}",
+          "source": "whoever dealt the damage becomes {status}",
+          "scene": "everyone in the scene becomes {status}"
+        },
+        "boon": {
+          "self": "you gain {status}",
+          "target": "the target gains {status}",
+          "source": "whoever dealt the damage gains {status}",
+          "scene": "everyone in the scene gains {status}"
+        },
+        "cleanse": "clear your statuses"
+      },
+      "Quality": {
+        "edge": {
+          "name": "Living Edge",
+          "text": "Pure damage, always."
+        },
+        "imbue": {
+          "name": "Imbued with {element}",
+          "text": "The item's damage takes the core's element."
+        },
+        "precise": {
+          "name": "True Aim",
+          "text": "Hits more often and a little harder."
+        },
+        "hunter": {
+          "name": "Bane of {species}",
+          "text": "Extra damage against {species}."
+        },
+        "vampire": {
+          "name": "Vampirism",
+          "text": "Wounding with this item gives back HP."
+        },
+        "siphon": {
+          "name": "Mind Siphon",
+          "text": "Wounding with this item gives back MP."
+        },
+        "pierce": {
+          "name": "Piercing",
+          "text": "Goes through Resistances and, at high ranks, Immunities."
+        },
+        "affliction": {
+          "name": "Afflicting Touch ({status})",
+          "text": "Leaves the target {status}: at first only on a critical, then on every hit."
+        },
+        "execution": {
+          "name": "Mercy Stroke",
+          "text": "A lot of extra damage on critical successes."
+        },
+        "predator": {
+          "name": "Predator",
+          "text": "Extra damage against creatures in Crisis."
+        },
+        "breach": {
+          "name": "Weakness Breaker",
+          "text": "Extra damage against the vulnerable, added before doubling."
+        },
+        "frenzy": {
+          "name": "Crisis Frenzy",
+          "text": "The item hits much harder while you are in Crisis."
+        },
+        "destiny": {
+          "name": "Thread of Fate",
+          "text": "Your attacks are critical on lower matching dice."
+        },
+        "aegis": {
+          "name": "Aegis of {element}",
+          "text": "From damage reduction to Absorption of {element}."
+        },
+        "ironhide": {
+          "name": "Iron Hide",
+          "text": "Protects against physical damage."
+        },
+        "stoneskin": {
+          "name": "Stone Skin",
+          "text": "All damage you suffer is lower."
+        },
+        "bulwark": {
+          "name": "Bulwark",
+          "text": "More Defense and Magic Defense."
+        },
+        "vitality": {
+          "name": "Vitality",
+          "text": "More maximum HP."
+        },
+        "thorns": {
+          "name": "Thorns ({element})",
+          "text": "Whoever wounds you suffers damage in return."
+        },
+        "secondWind": {
+          "name": "Second Wind",
+          "text": "Entering Crisis heals you."
+        },
+        "bastion": {
+          "name": "Last Bastion",
+          "text": "In Crisis, you suffer much less damage."
+        },
+        "resolve": {
+          "name": "Unshaken Will",
+          "text": "Status immunity, one more per rank."
+        },
+        "nemesis": {
+          "name": "Ward against {species}",
+          "text": "Suffer less damage from {species}."
+        },
+        "absorption": {
+          "name": "Pain into Power",
+          "text": "Suffering damage gives back MP."
+        },
+        "vigil": {
+          "name": "Vigil",
+          "text": "Start each conflict on Guard."
+        },
+        "wellspring": {
+          "name": "Inner Wellspring",
+          "text": "Recover MP at the start of your turn."
+        },
+        "regrowth": {
+          "name": "Ancient Sap",
+          "text": "Recover HP at the end of your turn."
+        },
+        "thrift": {
+          "name": "Arcane Thrift",
+          "text": "Your costlier spells need less MP."
+        },
+        "initiative": {
+          "name": "Light Step",
+          "text": "More Initiative and, later, an edge in Opposed Checks."
+        },
+        "channel": {
+          "name": "Channel of {element}",
+          "text": "More {element} damage, with weapons and spells."
+        },
+        "focus": {
+          "name": "Arcane Focus",
+          "text": "Improves your Magic Checks and your MP."
+        },
+        "talent": {
+          "name": "Awakened Talent",
+          "text": "Better Checks and, at high ranks, a larger die."
+        },
+        "mercy": {
+          "name": "Healing Hands",
+          "text": "Your healing recovers more HP."
+        },
+        "spoils": {
+          "name": "Spoils of War",
+          "text": "Recover MP and IP when the conflict ends."
+        }
+      },
+      "Duo": {
+        "echo": "Echo of {element}",
+        "superconductor": "Superconductor",
+        "emberstorm": "Emberstorm",
+        "eclipse": "Eclipse",
+        "thermalShock": "Thermal Shock",
+        "miasma": "Miasma",
+        "tempest": "Eye of the Storm",
+        "permafrost": "Permafrost",
+        "phoenix": "Phoenix Ember",
+        "plague": "Dark Plague",
+        "sanctuary": "Sanctuary",
+        "magnetism": "Magnetic Pulse",
+        "mirage": "Mirage"
+      },
+      "Word": {
+        "label": "Word of {name}",
+        "aurora": "Aurora",
+        "ragnarok": "Ragnarok",
+        "leviathan": "Leviathan",
+        "yggdrasil": "Yggdrasil",
+        "fenrir": "Fenrir",
+        "mimir": "Mímir",
+        "hel": "Hel",
+        "mjolnir": "Mjölnir",
+        "zephyr": "Zephyr",
+        "svalinn": "Svalinn",
+        "zeus": "Zeus",
+        "hera": "Hera",
+        "poseidon": "Poseidon",
+        "demeter": "Demeter",
+        "athena": "Athena",
+        "apollo": "Apollo",
+        "artemis": "Artemis",
+        "ares": "Ares",
+        "aphrodite": "Aphrodite",
+        "hephaestus": "Hephaestus",
+        "hermes": "Hermes",
+        "dionysus": "Dionysus",
+        "hades": "Hades",
+        "persephone": "Persephone",
+        "hecate": "Hecate",
+        "nemesis": "Nemesis",
+        "tyche": "Tyche"
+      },
+      "Corruption": {
+        "hunger": "Hunger of the Abyss",
+        "veil": "Veil of the Abyss",
+        "gift": "Dark Gift",
+        "crown": "Eclipse Crown"
+      },
+      "Overload": {
+        "physical": "Full Impact",
+        "air": "Falcon Flight",
+        "bolt": "Living Lightning",
+        "dark": "Shadow Feast",
+        "earth": "Living Wall",
+        "fire": "Eruption",
+        "ice": "Absolute Zero",
+        "light": "Daybreak",
+        "poison": "Toxic Rain"
+      },
+      "Temper": {
+        "name": "Temper +{level}",
+        "none": "No temper"
+      },
+      "Resonance": {
+        "link1": "The first link has opened.",
+        "slot2": "The second socket has opened.",
+        "slot3": "The third socket has opened.",
+        "link2": "The second link has opened."
+      },
+      "Core": {
+        "name": "{of} {tier} ({from}, {purity})",
+        "summary": "Tier {tier}, {species}. Purity {purity}, instability {instability}.",
+        "fromMonster": "Crystallized essence of <strong>{from}</strong>. Tier {tier}, {element} element, {species}. Purity {purity}, instability {instability}.",
+        "fromFusion": "A hybrid core, born from two others. Tier {tier}, {element} element, {species}. Purity {purity}, instability {instability}.",
+        "fromNowhere": "Crystallized essence of a powerful creature. Tier {tier}, {element} element, {species}. Purity {purity}, instability {instability}.",
+        "use": "Use it at the forge to enchant equipment, craft a magic item or fuse it with another core."
+      },
+      "Cost": {
+        "free": "No cost",
+        "none": "Only the core is spent",
+        "enchant": "Forge fee",
+        "craft": "Base item and forge fee",
+        "fuse": "Fusion fee",
+        "temper": "Coal and steel",
+        "corrupt": "The abyss' price",
+        "remove": "Extraction fee"
+      },
+      "Bonus": {
+        "heat": "Forge heat",
+        "bond": "Bond: {name}"
+      },
+      "Error": {
+        "reason": "{reason}",
+        "write": "The forge failed to save and everything went back to what it was. Try again.",
+        "refused": "The system refused the effect and everything went back to what it was.",
+        "busy": "Wait: the forge is still working on this.",
+        "gmOnly": "Only the GM can do this.",
+        "owner": "You do not control this sheet.",
+        "locked": "Corrupted item: it no longer accepts changes.",
+        "noItem": "Choose an item.",
+        "noActor": "Choose who receives the effect.",
+        "notForgeable": "This item cannot be enchanted.",
+        "notPlain": "The base must be plain, with no quality or core.",
+        "noCore": "This core no longer exists.",
+        "noSlot": "This socket is still closed.",
+        "slotUsed": "This socket already has a core.",
+        "slotBusy": "Remove the core before closing the socket.",
+        "emptySlot": "This socket is empty.",
+        "noName": "Give the item a name.",
+        "noQuality": "Choose a quality.",
+        "unfit": "This quality does not fit this item.",
+        "ceiling": "Limit at this level: {zenit}z in enchantments per item.",
+        "repeated": "The item already has this quality.",
+        "needTwo": "Choose two cores.",
+        "sameCore": "You need to have two cores.",
+        "needDark": "Needs a dark core of tier 3 or higher.",
+        "maxTemper": "The temper is already at its maximum.",
+        "noFabula": "No Fabula Points.",
+        "noZenit": "Not enough zenit: it costs {zenit}, you have {have}.",
+        "notEquipped": "Equip the item first.",
+        "empty": "Choose a bonus or a trigger.",
+        "noThen": "Say what happens when the trigger fires.",
+        "noText": "Write the reminder text.",
+        "needsItem": "\"This item\" only makes sense on equipment.",
+        "notWeapon": "Only a weapon accepts: {what}.",
+        "badIf": "This trigger does not accept the condition \"{what}\".",
+        "twiceIf": "Each condition can only appear once.",
+        "badWho": "This trigger does not reach {who}.",
+        "badThen": "This trigger does not allow: {what}.",
+        "badPair": "\"{what}\" does not work with {who}.",
+        "weaponRetaliates": "A weapon cannot strike back: use armor, a shield, an accessory or the sheet itself.",
+        "durationOnItem": "On an item, the effect lasts while it is equipped.",
+        "noIP": "Adversaries have no IP.",
+        "ipOnlySelf": "Only you can recover or lose IP."
+      },
+      "Warn": {
+        "risky": "On a failure, it drops to +{level}. Protect it to lose nothing.",
+        "forever": "There is no way back: the item is sealed against new enchantments.",
+        "overload": "The core is lost. {effect}",
+        "ceiling": "The character's level limits this enchantment to {zenit}z.",
+        "wordLost": "The Word of {name} will fall silent.",
+        "wordBorn": "Awakens the Word of {name}.",
+        "wordHint": "The cores hum together: something wants to awaken.",
+        "duoBorn": "Forms the {name} duo."
+      },
+      "Outcome": {
+        "enchant": "{core} set in {item}",
+        "enchantFail": "{item} resisted {core}",
+        "craft": "Crafted from {base}",
+        "craftFail": "The work on {base} did not hold",
+        "fuse": "{a} and {b} became one",
+        "fuseFail": "{a} and {b} repelled each other",
+        "temper": "{item} came out of the fire stronger",
+        "temperFail": "{item} could not take the fire",
+        "corrupt": "The abyss answered {item}: {roll}",
+        "corruptRoll": "The abyss looks at {item}",
+        "overload": "{core} was shattered",
+        "remove": "Core removed from {item}",
+        "restore": "{item} is back to what it was",
+        "resonance": "{item} reached {count} Resonance",
+        "compose": "{effect} on {target}",
+        "shattered": "{core} crumbled away.",
+        "cracked": "{core} cracked and became a {tier}.",
+        "heat": "Heat {heat}: +{points} points on the next attempt.",
+        "paid": "{zenit} zenit spent.",
+        "word": "The Word of {name} has awakened! {text}",
+        "duo": "{name} duo: {text}",
+        "equip": "Equip the item for the effect to reach the sheet.",
+        "fused": "{core} was born.",
+        "accident": "Accident! The core went out of control and grew stronger.",
+        "rose": "Harmony raised the core to {tier}.",
+        "fuseKept": "{core} came out intact.",
+        "tempered": "+{level}: {text}.",
+        "temperLost": "Dropped to +{level}.",
+        "temperKept": "Stays at +{level}.",
+        "temperGuarded": "The protection held: stays at +{level}.",
+        "sealed": "Item sealed: it no longer accepts changes.",
+        "slotFree": "The socket is free.",
+        "returned": "{core} is back in the bag.",
+        "restored": "Enchantments, temper and price undone. What was changed by hand stayed."
+      },
+      "Rite": {
+        "keraunos": {
+          "clock": "Bolt of Zeus",
+          "text": "each of your attacks that hits fills 1 of 3 sections of the Bolt; once full, your next attack deals +{amount} damage, ignores Resistances and Immunities and, if it hits, empties the Bolt"
+        },
+        "vow": {
+          "text": "when an ally you share a bond with suffers damage from an attack or spell, whoever hurt them suffers {amount} light damage"
+        },
+        "tide": {
+          "clock": "Tide of Poseidon",
+          "text": "the tide rises every round of a conflict: you deal {steps} damage, then it goes back to the start"
+        },
+        "harvest": {
+          "text": "whenever someone heals you, also recover {amount} MP"
+        },
+        "strategy": {
+          "text": "+{amount} to every check that uses INS; when you take the Guard action, recover {mind} MP",
+          "gain": "recover {n} MP"
+        },
+        "paean": {
+          "text": "your healing restores +{amount} HP for each bond you have"
+        },
+        "hunt": {
+          "text": "against a single target, your attacks gain +{amount} accuracy and deal extra damage equal to half your DEX die"
+        },
+        "bloodlust": {
+          "text": "you deal +1 damage for every 10 HP you are missing, up to +{amount}"
+        },
+        "girdle": {
+          "text": "each bond you have reduces all damage you suffer by {amount}"
+        },
+        "workshop": {
+          "text": "your elemental shards deal +{amount} damage; when a conflict starts, recover {items} IP",
+          "gain": "recover {n} IP"
+        },
+        "talaria": {
+          "text": "using items costs {amount} less IP (minimum 1); when a conflict ends, gain {zenit} zenit",
+          "gain": "gain {n} zenit"
+        },
+        "ecstasy": {
+          "text": "you deal +{amount} damage for each status effect you are suffering"
+        },
+        "obol": {
+          "text": "when an enemy enters Crisis, recover {amount} HP and {amount} MP",
+          "gain": "recover {n} HP and {n} MP"
+        },
+        "seasons": {
+          "clock": "Winter of Persephone",
+          "text": "odd rounds are spring and you recover {amount} HP; even rounds are winter and you deal +{winter} damage",
+          "gain": "spring, recover {n} HP"
+        },
+        "crossroads": {
+          "text": "your spells deal +{amount} damage for each target hit, to all of them"
+        },
+        "hubris": {
+          "text": "when someone scores a critical hit against you, they suffer {amount} dark damage and become weak"
+        },
+        "fortune": {
+          "clock": "Wheel of Tyche",
+          "text": "each attack or spell you miss gives +{amount} to the next ones, up to three times; hitting resets the wheel"
+        }
+      },
+      "Lore": {
+        "zephyr": "The west wind",
+        "zeus": "Keraunos, lord of the bolt",
+        "hera": "Zygia, keeper of vows",
+        "poseidon": "Enosichthon, the earth-shaker",
+        "demeter": "Lady of the harvest",
+        "athena": "The owl-eyed",
+        "apollo": "Paean, the healer",
+        "artemis": "Lady of the hunt",
+        "ares": "Thirst for war",
+        "aphrodite": "The girdle of desire",
+        "hephaestus": "The smith of Olympus",
+        "hermes": "Traveler, trader and thief",
+        "dionysus": "Lysios, who frees through madness",
+        "hades": "The obol for the crossing",
+        "persephone": "The pomegranate seed",
+        "hecate": "Trivia, of the three faces",
+        "nemesis": "She who punishes undeserved luck",
+        "tyche": "The wheel of fortune"
+      }
+    },
+    "Title": "Arcane Forge",
+    "Open": "Open the Arcane Forge",
+    "Cancel": "Cancel",
+    "Close": "Close",
+    "Search": "Search",
+    "Keybinding": {
+      "name": "Open the Forge",
+      "hint": "Opens the Arcane Forge. If it is already open, closes it."
+    },
+    "Tab": {
+      "enchant": "Enchant",
+      "craft": "Craft",
+      "fuse": "Fuse",
+      "temper": "Temper",
+      "compose": "Compose",
+      "grimoire": "Grimoire"
+    },
+    "Forger": {
+      "title": "Who is forging",
+      "choose": "Forging: {name}. Change",
+      "scene": "In this scene",
+      "characters": "Characters",
+      "npcs": "Adversaries"
+    },
+    "Equipment": {
+      "title": "Equipment",
+      "equipped": "Equipped",
+      "locked": "Corrupted: takes no more enchantments"
+    },
+    "Pips": {
+      "empty": "Empty sockets: {count}",
+      "used": "{used} of {count} sockets filled: {list}"
+    },
+    "Socket": {
+      "title": "Socket {n}",
+      "empty": "Socket {n}, empty",
+      "filled": "Socket {n}: {core}",
+      "locked": "Socket {n}, closed. {how}",
+      "unlock": "Open socket {n} (GM)",
+      "unlockLink": "Link sockets {a} and {b} (GM)",
+      "score": "score {score}"
+    },
+    "Resonance": {
+      "link1": "Resonance {now}. At {at}, links sockets 1 and 2.",
+      "slot2": "Resonance {now}. At {at}, opens the 2nd socket.",
+      "slot3": "Resonance {now}. At {at}, opens the 3rd socket.",
+      "link2": "Resonance {now}. At {at}, links sockets 2 and 3.",
+      "full": "Resonance {now}. Everything is open."
+    },
+    "Heat": {
+      "label": "Heat {heat}: +{points} points",
+      "hint": "Counts on the next attempt and resets on success."
+    },
+    "Cores": {
+      "title": "Cores",
+      "make": "Create a core"
+    },
+    "Core": {
+      "tier": "T{tier}",
+      "purity": "Purity",
+      "purityHint": "The purer it is, the lower the forge fee and the higher its value.",
+      "instability": "Instability",
+      "instabilityHint": "The more unstable the core, the harder the minigame."
+    },
+    "Offers": {
+      "title": "What to engrave",
+      "trigger": "Acts on its own when the condition happens"
+    },
+    "Ladder": {
+      "caption": "What each grade gives",
+      "below": "up to {max}"
+    },
+    "Choice": {
+      "label": "Minigame",
+      "species": "By the core's species",
+      "speciesNamed": "By species: {game}",
+      "random": "Random"
+    },
+    "Bar": {
+      "have": "of {zenit}",
+      "free": "No cost",
+      "train": "Practice",
+      "trainHint": "Play without spending anything or changing the item.",
+      "direct": "Apply",
+      "directTitle": "Apply at which grade?",
+      "directHint": "GM only: engraves without playing."
+    },
+    "Triggers": {
+      "off": "Triggers are turned off in the system: this effect will not act on its own. Turn on Rule Elements in the automation options.",
+      "open": "Open automation"
+    },
+    "Enchant": {
+      "sum": "What it does on the sheet",
+      "action": "Forge",
+      "playing": "{quality} on {item}",
+      "slotUsed": "This socket already holds a core.",
+      "allUsed": "Every open socket is filled. Remove an enchantment or gain Resonance.",
+      "goFree": "Go to the free socket",
+      "noOffer": "This core has nothing to engrave here.",
+      "failCrack": "The item is unharmed. The core cracks to T{tier}. +1 Heat.",
+      "failShatter": "The item is unharmed. The core crumbles. +1 Heat.",
+      "note": "The core is spent when it engraves."
+    },
+    "Unlock": {
+      "title": "Open socket",
+      "slot": "{name} will have {slots} open sockets, without waiting for Resonance."
+    },
+    "Overload": {
+      "button": "Overload",
+      "hint": "Breaks the core for a strong, short effect. The socket is freed.",
+      "title": "Overload {core}",
+      "confirm": "Its enchantment leaves the item and the socket is freed.",
+      "yes": "Break the core",
+      "which": "Which core to break?",
+      "next": "Continue"
+    },
+    "Remove": {
+      "button": "Remove enchantment",
+      "hint": "The core returns to the pack.",
+      "confirm": "{core} leaves the item and returns to the pack. Everything else stays.",
+      "confirmCost": "{core} leaves the item, for {cost}, and returns to the pack. Everything else stays.",
+      "yes": "Remove"
+    },
+    "Craft": {
+      "action": "Craft item",
+      "base": "Base",
+      "kind": "Kind of base",
+      "search": "Search for a base",
+      "own": "From your pack",
+      "world": "From this world",
+      "shelf": "From the compendium",
+      "none": "No plain base of this kind.",
+      "start": {
+        "title": "Choose a base",
+        "text": "A plain piece, with no quality. The chosen core becomes its first enchantment."
+      },
+      "autoName": "{base} of {element}",
+      "name": "Item name",
+      "image": "Change the image",
+      "from": "made from {base}",
+      "fail": "The item is not born. The core cracks.",
+      "needCore": "A core is missing.",
+      "free": "Do not charge {currency}",
+      "playing": "Crafting {name}"
+    },
+    "Fuse": {
+      "action": "Fuse",
+      "bond": "Bond",
+      "bondHint": "One of your bonds calms both cores: less instability in the hybrid.",
+      "noBond": "No bond",
+      "noBonds": "This character has no bonds yet.",
+      "strength": "Strength {value}",
+      "vessel": "Core {n}",
+      "vesselHint": "Click a core or drag it here",
+      "remove": "Take {name} out",
+      "start": "Choose two cores on the right.",
+      "oneMore": "One more to go.",
+      "needTwo": "Choose two cores.",
+      "child": "{element} hybrid",
+      "tier": "Tier",
+      "tierRise": "T{tier}, or T{next} with a Masterwork",
+      "species": "Species",
+      "about": "around {value}",
+      "accident": "Two matching cores: {chance} chance of an Accident. Element and species become random, and the tier rises by 1.",
+      "note": "Both cores are spent.",
+      "playing": "{a} with {b}"
+    },
+    "Temper": {
+      "action": "Temper to +{level}",
+      "actionMax": "At the limit",
+      "level": "Temper +{level}",
+      "steps": "Temper levels",
+      "safe": "Safe",
+      "risky": "May drop",
+      "maxed": "This item is already at +5.",
+      "protect": "Protection",
+      "safeHint": "Up to +3 there is no risk: a failure only gives Heat. Protection shows up from +4 on.",
+      "protection": {
+        "none": {
+          "name": "None",
+          "text": "On a failure, the item drops one level."
+        },
+        "zenit": {
+          "name": "Zenit seal",
+          "text": "{zenit} more. On a failure, the level holds."
+        },
+        "fabula": {
+          "name": "Fabula Point",
+          "text": "Spends 1. On a failure, the level holds."
+        }
+      },
+      "noteSafe": "On a failure, the item only gains Heat.",
+      "noteRisky": "On a failure, the item goes back to +{level}.",
+      "noteProtected": "Protected: on a failure, the level holds.",
+      "playing": "{item} to +{level}"
+    },
+    "Corrupt": {
+      "title": "Corrupt",
+      "text": "A one-way bet: 1d4 decides what the abyss gives back, and the item never takes enchantments again.",
+      "need": "Needs a T3 or T4 dark core.",
+      "already": "This item is already corrupted.",
+      "with": "Use {core}",
+      "confirmTitle": "Corrupt {item}?",
+      "confirm": "{core} is spent and {item} changes forever. This cannot be undone.",
+      "yes": "Corrupt",
+      "playing": "Corrupting {item}",
+      "cost": "Costs {cost}. Failing the game rolls two dice and keeps the worst; a Mythic keeps the best."
+    },
+    "Compose": {
+      "recipes": "Recipes",
+      "new": "Start another",
+      "examples": "Examples to start from",
+      "noRecipes": "No recipes saved. The ones you save also show up under Enchant.",
+      "name": "Effect name",
+      "namePlaceholder": "Wolf's Fury",
+      "needName": "Give it a name before saving.",
+      "image": "Change the image",
+      "passive": "At all times",
+      "addPassive": "Bonus",
+      "trigger": "Trigger",
+      "when": "When",
+      "noTrigger": "nothing (bonuses only)",
+      "triggerHint": "Choose a moment for the effect to act on its own.",
+      "if": "if",
+      "andIf": "and if",
+      "addIf": "Condition",
+      "then": "then",
+      "addThen": "Consequence",
+      "who": "on",
+      "and": "and",
+      "valid": "Applies",
+      "crisis": {
+        "none": "always",
+        "active": "only in Crisis",
+        "inactive": "only out of Crisis"
+      },
+      "drop": "Remove",
+      "reading": "How it will read",
+      "where": "Where to engrave",
+      "target": {
+        "item": {
+          "name": "On an item",
+          "text": "Applies to whoever has it equipped."
+        },
+        "actor": {
+          "name": "On a person",
+          "text": "A direct blessing on {name}, with no item."
+        }
+      },
+      "item": "Item",
+      "duration": "Lasts",
+      "native": "Becomes one of the system's own effects: view and edit it on the sheet, under Effects.",
+      "start": "Start with a bonus or a trigger.",
+      "save": "Save recipe",
+      "saveHint": "Stays in the world and shows up under Enchant.",
+      "saved": "{name} saved.",
+      "delete": "Delete recipe",
+      "deleteConfirm": "Delete the recipe {name}? Items already using it do not change.",
+      "engrave": "Engrave on {item}",
+      "bless": "Bless {name}",
+      "locked": {
+        "title": "Only the GM composes at this table",
+        "text": "They can allow it in the module settings, under Players may compose."
+      }
+    },
+    "Grimoire": {
+      "how": "How it works",
+      "words": "Core Words",
+      "duos": "Duos",
+      "fusion": "Fusion table",
+      "games": "Minigames",
+      "wordsIntro": "An exact sequence of elements, in socket order, awakens a word. It only works on plain items, with no quality.",
+      "duosIntro": "Two elements in linked sockets awaken an extra effect. The order does not matter.",
+      "fusionIntro": "The element born from each pair. Cross the row with the column.",
+      "gamesIntro": "Each core species calls a minigame. Practicing here spends nothing.",
+      "gameSpecies": "Cores: {species}",
+      "unknown": "Undiscovered word",
+      "secret": "Takes {count} cores in sequence.",
+      "known": "Discovered",
+      "reveal": "Reveal to the group",
+      "pantheon": {
+        "olympus": "Pantheon of Olympus",
+        "underworld": "Underworld and Fate",
+        "north": "Song of the North"
+      }
+    },
+    "How": {
+      "drop": {
+        "title": "Win",
+        "text": "A defeated adversary leaves a core. The GM extracts it from its sheet and hands it to someone."
+      },
+      "bench": {
+        "title": "Set",
+        "text": "Choose the equipment, the socket and the core. Then, what to engrave."
+      },
+      "play": {
+        "title": "Play",
+        "text": "The minigame score decides the grade. What each grade gives is written down before you start."
+      },
+      "wear": {
+        "title": "Use",
+        "text": "The effect goes straight to the sheet of whoever equips the item. Unequip it and it stops."
+      },
+      "cuts": "The gem's cut is its tier",
+      "tier1": "Common adversary",
+      "tier2": "Elite",
+      "tier3": "Champion",
+      "tier4": "Champion worth 4 or more",
+      "heat": {
+        "title": "Heat",
+        "text": "Each failure heats the item: +3 points per Heat on the next attempt, up to 5. Resets on success."
+      },
+      "resonance": {
+        "title": "Resonance",
+        "text": "An enchanted item gains 1 for each fight it was equipped in. It is the arc on the disc: 5, 12, 25 and 40 open links and sockets."
+      },
+      "links": {
+        "title": "Links",
+        "text": "Linked sockets talk to each other: matching elements reinforce, and certain pairs become a Duo."
+      },
+      "fabula": {
+        "title": "Fabula Point",
+        "text": "During the game, the F key spends 1 point: everything slows down for 5 seconds and one mistake is forgiven."
+      },
+      "undo": {
+        "title": "Undo",
+        "text": "Choose a filled socket under Enchant to remove the enchantment or undo everything. The cores return to the pack."
+      }
+    },
+    "Play": {
+      "score": "Score {score}",
+      "training": "practice",
+      "attribute": "Attribute that helps the most",
+      "progress": "Progress",
+      "leave": "Leave",
+      "leaveTitle": "Leave the forge?",
+      "leaveFree": "Nothing was spent. You go back to the bench.",
+      "leaveForfeit": "Leaving now counts as a failure: the core pays for it.",
+      "leaveYes": "Leave",
+      "leaveNo": "Keep going",
+      "fabula": "Fabula Point",
+      "fabulaHint": "Slow motion for 5 seconds and one mistake forgiven.",
+      "noFabula": "{name} has no Fabula Points left."
+    },
+    "Result": {
+      "done": "Done",
+      "failed": "Failed",
+      "training": "Practice, nothing changed",
+      "wouldGive": "For real, it would give: {text}",
+      "wouldFail": "For real, it would have failed.",
+      "nothing": "Nothing is engraved.",
+      "fabula": "+{count} Fabula Point",
+      "openItem": "Open item",
+      "openSheet": "Open sheet",
+      "again": "Forge another",
+      "back": "Back"
+    },
+    "Empty": {
+      "actor": {
+        "title": "No one to forge",
+        "gm": "Create a character or select a token.",
+        "player": "Ask the GM for a character of your own."
+      },
+      "equipment": {
+        "title": "Nothing to enchant",
+        "text": "Give this character a weapon, armor, shield or accessory, or craft an item now.",
+        "action": "Craft an item"
+      },
+      "cores": {
+        "title": "No cores",
+        "gm": "Cores come from defeated adversaries: open one's sheet and use the gem in its header. Or create one now.",
+        "player": "Cores come from defeated adversaries. After the fight, ask the GM to extract one."
+      },
+      "offers": {
+        "title": "Nothing to engrave here",
+        "text": "This core does not match this equipment. Try another."
+      }
+    },
+    "Extract": {
+      "button": "Extract core",
+      "title": "Extract a core from {name}",
+      "condition": "How did it fall?",
+      "normal": {
+        "name": "Defeated",
+        "text": "The core comes out as it is."
+      },
+      "weakness": {
+        "name": "Through its weakness",
+        "text": "Purer, a little more unstable."
+      },
+      "overkill": {
+        "name": "With a broken part or a critical",
+        "text": "Rises 1 tier and comes out purer."
+      },
+      "element": "Element",
+      "auto": "From its affinities",
+      "tier": "Tier",
+      "to": "Hand it to",
+      "world": "No one: keep it in the world",
+      "numbers": "Purity {purity}, instability {instability}",
+      "ok": "Hand over",
+      "given": "{core} went to {name}.",
+      "kept": "{core} is in the world items."
+    },
+    "Harvest": {
+      "title": "Cores in sight",
+      "extract": "Extract",
+      "done": "Extracted",
+      "gone": "{name} is no longer in the world."
+    },
+    "Sheet": {
+      "open": "Open in the Forge",
+      "forge": "Forge {name}",
+      "useCore": "{core}. Use in the forge"
+    },
+    "Chat": {
+      "open": "Open in the forge"
+    },
+    "Live": {
+      "title": "{name} at the forge",
+      "notice": "{name} is forging",
+      "watch": "Watch",
+      "cheer": "Cheer",
+      "help": "Help (+{points})",
+      "helpHint": "{name}'s bond with {target} adds points, once per forging.",
+      "sent": "Help sent",
+      "helped": "{name} helps: +{points}",
+      "cheered": "{name} cheers for you",
+      "left": "The broadcast stopped."
+    },
+    "Error": {
+      "unknown": "Something went wrong. Nothing was spent.",
+      "view": "This screen did not open. The others still work.",
+      "closed": "The GM has closed the forge for now.",
+      "notYours": "{name} does not belong to whoever is forging. Move the item to their pack first.",
+      "notForgeable": "{name} takes no enchantments."
+    },
+    "Settings": {
+      "open": {
+        "name": "Forge open to players",
+        "hint": "When off, only the GM opens the forge."
+      },
+      "costs": {
+        "name": "Charge zenit",
+        "hint": "Forging costs the zenit shown on the bar."
+      },
+      "levelCap": {
+        "name": "Value cap by level",
+        "hint": "Limits item value by level, as in the core book: 500, 1000, 1500, 2000 and no cap."
+      },
+      "startSlots": {
+        "name": "Sockets on a new item",
+        "hint": "How many sockets a piece of equipment has before gaining Resonance.",
+        "one": "1",
+        "two": "2",
+        "three": "3"
+      },
+      "coreDrops": {
+        "name": "Offer cores from the defeated",
+        "hint": "When an adversary reaches 0 HP, the GM gets a discreet card to extract the core."
+      },
+      "playerCompose": {
+        "name": "Players may compose",
+        "hint": "Opens the Compose screen, where any effect can be built."
+      },
+      "gameChoice": {
+        "name": "Preferred minigame",
+        "hint": "You can change it at any time on the forge bar."
+      },
+      "spectate": {
+        "name": "Tell me when someone forges",
+        "hint": "Shows a notice so you can watch, cheer and help."
+      },
+      "accessible": {
+        "name": "Calmer minigames",
+        "hint": "More time and bigger targets. The top score is still possible."
+      },
+      "sound": {
+        "name": "Forge sounds",
+        "hint": "The volume follows Foundry's Interface control."
+      }
+    },
+    "Restore": {
+      "button": "Undo everything",
+      "hint": "Takes off enchantments and temper. The cores return to the pack.",
+      "confirm": "{item} goes back to what it was before the forge. The cores return to the pack; the Resonance stays.",
+      "yes": "Undo everything"
+    },
+    "Game": {
+      "combo": "Streak ×{count}",
+      "ring": {
+        "name": "Judgment Ring",
+        "how": "Press while the hand crosses a lit slice. The golden tip at its end is worth more, but going past it loses the slice.",
+        "keys": "Space or click",
+        "press": "Strike",
+        "lap": "Lap {lap} of {total}"
+      },
+      "sigil": {
+        "name": "Sigil Calligraphy",
+        "how": "Cover each sigil with one steady stroke, staying on the line. Going over it again smudges the ink and costs points.",
+        "keys": "Drag with the mouse or a finger; on the keyboard, steer the brush with the arrows",
+        "done": "Call it done",
+        "previous": "Previous node",
+        "next": "Next node",
+        "link": "Link this node",
+        "node": "Node {node}",
+        "count": "Sigil {sigil} of {total}"
+      },
+      "thermal": {
+        "name": "Thermal Balance",
+        "how": "Hold to raise the band, release to lower it, and keep the heat inside. The middle pays more, and every spark you catch is a bonus.",
+        "keys": "Hold Space or the mouse button",
+        "hold": "Hold to heat",
+        "up": "Raise the band",
+        "down": "Lower the band"
+      },
+      "seals": {
+        "name": "Seal Sequence",
+        "how": "Repeat the arrows before the pressure runs out. A cracked seal wants the opposite direction.",
+        "keys": "Arrows or WASD, the buttons on the stage, or swipe",
+        "left": "Left",
+        "up": "Up",
+        "down": "Down",
+        "right": "Right",
+        "row": "Row {row} of {total}",
+        "cracked": "Cracked: opposite of {direction}"
+      },
+      "wave": {
+        "name": "Arcane Oscilloscope",
+        "how": "Adjust rhythm, height and phase until your wave covers the core's, then hold the tuning until the ring closes. There are three waves.",
+        "keys": "A D rhythm, W S height, Q E phase; or drag the wave and the dials",
+        "tuning": "Tuning {value}%",
+        "freqDown": "Widen the waves",
+        "freqUp": "Tighten the waves",
+        "ampDown": "Lower the wave",
+        "ampUp": "Raise the wave",
+        "phaseDown": "Phase back",
+        "phaseUp": "Phase forward"
+      },
+      "matrix": {
+        "name": "Alchemic Matrix",
+        "how": "Cover the whole shape and put matching colors side by side: the core's color counts double. Marked cells ask for a color. No clock.",
+        "keys": "Drag the pieces; right-click or R rotates. On the keyboard: arrows move, Q E switch pieces, Space places, F finishes",
+        "previous": "Previous piece",
+        "next": "Next piece",
+        "rotate": "Rotate",
+        "place": "Place or lift",
+        "finish": "Finish",
+        "lifts": "Free lifts: {count}",
+        "left": "Pieces in the tray: {count}"
+      },
+      "prune": {
+        "name": "Impurity Pruning",
+        "how": "Slice each blister through the middle when the white ring lights up. Chained cuts are worth more; lift the blade to get past the golden veins.",
+        "keys": "Swipe with the mouse or a finger; on the keyboard, arrows pick a blister and Space cuts",
+        "next": "Next blister",
+        "cut": "Cut",
+        "integrity": "Crystal {value}%",
+        "element": {
+          "air": "Air: blisters drift across the stone",
+          "bolt": "Bolt: everything ripens faster",
+          "dark": "Dark: sprouts start out hidden",
+          "earth": "Earth: break the crust first, then cut",
+          "fire": "Fire: blisters ripen all at once",
+          "ice": "Ice: veins crack harder",
+          "light": "Light: one more pure vein",
+          "poison": "Poison: a burst blister leaves a sprout"
+        }
+      },
+      "orbit": {
+        "name": "Orbital Channeling",
+        "how": "Hit the orb when the ring touches it, and steer the cursor between the sparks.",
+        "keys": "Mouse or touch; on the keyboard, arrows dodge and Space hits the next orb",
+        "tap": "Hit the orb",
+        "element": {
+          "air": "Air: orbs run along the orbit",
+          "bolt": "Bolt: the beat is faster",
+          "dark": "Dark: the ring fades before it touches",
+          "earth": "Earth: big, slow sparks",
+          "fire": "Fire: sparks split on the way",
+          "ice": "Ice: the ring drags at the end",
+          "light": "Light: twin orbs, one on each side",
+          "poison": "Poison: a missed orb leaves a cloud"
+        }
+      },
+      "duel": {
+        "name": "Duel of Wills",
+        "how": "Parry when the two arcs meet at the front of the shield. At the end, press as fast as you can to win the clash.",
+        "keys": "Space, Enter, click or tap",
+        "parry": "Parry",
+        "pushNow": "Push!",
+        "holdNow": "Hold!",
+        "element": {
+          "air": "Air: blows come in a row",
+          "bolt": "Bolt: bursts of three blows",
+          "dark": "Dark: a claw that doesn't glint is a feint",
+          "earth": "Earth: heavy blows, stronger clash",
+          "fire": "Fire: the final clash pushes harder",
+          "ice": "Ice: the blow takes its time",
+          "light": "Light: shifting rhythm, with feints",
+          "poison": "Poison: a blow taken costs more"
+        }
+      },
+      "circuit": {
+        "name": "Aether Circuit",
+        "how": "Turn the pipes to link the crystal to the blade. Go through the stars, stay off the alarms and close the path ahead of the pulse.",
+        "keys": "Click turns, right-click turns back; on the keyboard, arrows, E and Q. Enter or the crystal releases the pulse",
+        "next": "Next piece",
+        "turn": "Turn",
+        "launch": "Release the pulse",
+        "stars": "Stars {value}/{total}",
+        "element": {
+          "air": "Air: the wind turns loose pieces",
+          "bolt": "Bolt: the pulse is faster",
+          "dark": "Dark: some pieces are veiled until touched",
+          "earth": "Earth: more locked pieces",
+          "fire": "Fire: the pulse speeds up along the way",
+          "ice": "Ice: break the ice before turning",
+          "light": "Light: one more star",
+          "poison": "Poison: more alarms, and costlier"
+        }
+      },
+      "dual": {
+        "name": "Pendulum of Duality",
+        "how": "Strike the right side as the gem crosses the line. Hold long gems to the end.",
+        "keys": "A or ← for one side, L or → for the other, Space for both; with the mouse, click a side, or the anvil for both",
+        "left": "Left",
+        "right": "Right",
+        "both": "Both",
+        "element": {
+          "air": "Air: gems sway on the way down",
+          "bolt": "Bolt: the beat is faster",
+          "dark": "Dark: gems fade near the line",
+          "earth": "Earth: more double strikes",
+          "fire": "Fire: the beat tightens to the end",
+          "ice": "Ice: more long gems",
+          "light": "Light: gems switch lanes",
+          "poison": "Poison: don't strike the rotten gems"
+        }
+      },
+      "chart": {
+        "name": "Astral Cartography",
+        "how": "Pick vectors, whole or ground down, until you land in the middle of the constellation. Avoid the rifts; the vortex is a shortcut. No clock.",
+        "keys": "Click a vector, then again to launch; on the keyboard, 1 to 4 or arrows pick, ↑ ↓ grind, Space launches, P lands",
+        "next": "Next vector",
+        "grind": "Grind",
+        "go": "Launch",
+        "land": "Land here",
+        "steps": "Step {value}, par {par}"
+      }
+    }
+  }
+}
