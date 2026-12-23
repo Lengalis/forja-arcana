@@ -4,6 +4,8 @@
 
 Módulo de Foundry VTT para Fabula Ultima. O mestre extrai o núcleo do bicho derrotado, o jogador leva para a forja e um minigame decide se o item sai lendário ou se o núcleo racha na mão.
 
+![Duelo de Vontades, um dos minigames: o espírito do núcleo ataca e o escudo de runas apara](imagens/duelo.jpg)
+
 ![Foundry VTT v13](https://img.shields.io/badge/Foundry_VTT-v13-e76f51) ![Fabula Ultima](https://img.shields.io/badge/sistema-Fabula_Ultima-7aa2f7) ![Versão 1.1.1](https://img.shields.io/badge/versão-1.1.1-9b6dd6)
 
 ## Como funciona
@@ -12,6 +14,8 @@ Módulo de Foundry VTT para Fabula Ultima. O mestre extrai o núcleo do bicho de
 2. **Escolha o encanto.** Junte um núcleo e um equipamento e veja o que dá para gravar. A tabela mostra o que cada resultado dá antes de você arriscar.
 3. **Jogue.** Quanto melhor a partida, mais forte o item. Se falhar, o núcleo racha e perde um tier.
 4. **Equipe e use.** O efeito aparece na ficha, feito com as regras do próprio sistema.
+
+![Tela de encantar, com o item no centro, os engastes e a tabela de resultados](imagens/encantar.jpg)
 
 ## O que dá para fazer
 
@@ -24,6 +28,13 @@ Módulo de Foundry VTT para Fabula Ultima. O mestre extrai o núcleo do bicho de
 | **Corromper** | Rolar 1d4 e aceitar o que o abismo mandar. Não tem volta |
 | **Compor** | Montar um efeito do zero, em forma de frase: *quando* isso, *então* aquilo |
 
+<table>
+<tr>
+<td><img src="imagens/fundir.jpg" alt="Tela de fundir, com um núcleo de fogo e um de gelo virando um híbrido de ar"></td>
+<td><img src="imagens/criar.jpg" alt="Tela de criar, com uma adaga comum recebendo um núcleo de trevas"></td>
+</tr>
+</table>
+
 ### Palavras de Núcleo
 
 Certas sequências de elementos despertam um poder escondido. São 27, inspiradas nos mitos nórdicos e gregos, e cada deus grego tem uma mecânica só dele. Quais são as sequências? Aí é com a mesa. O Grimório vai anotando o que o grupo descobre.
@@ -31,6 +42,8 @@ Certas sequências de elementos despertam um poder escondido. São 27, inspirada
 ## Doze minigames
 
 Cada espécie de monstro puxa um deles, mas dá para escolher outro ou deixar no sorteio. O elemento do núcleo mexe nas regras da partida, e os atributos do personagem ajudam.
+
+![Os doze minigames da forja](imagens/minigames.jpg)
 
 Apertou? Gaste um Ponto de Fabula: o tempo desacelera e um erro é perdoado. Quem está na mesa pode assistir, torcer e, se tiver um laço com quem está forjando, ajudar na nota.
 
