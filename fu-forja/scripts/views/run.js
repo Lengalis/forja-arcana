@@ -5,19 +5,20 @@ import { setting } from "../settings.js";
 import { gradeName } from "../ui.js";
 import * as sound from "../games/sound.js";
 import * as live from "../live.js";
+import { allowedGrade } from "../rules/index.js";
 import { chooseGame } from "./parts.js";
 
-export function forge(app, { core, title, commit, ranks, view = {} }) {
+export function forge(app, { core, level, title, commit, ranks, view = {} }) {
   return app.once(async () => {
-    const result = await app.play({ game: chooseGame(core), core, title });
+    const result = await app.play({ game: chooseGame(core), core, level, title });
     if (!result) return app.render();
     return settle(app, () => commit(result), { ...view, remark: remarkOf(result) }, ranks);
   });
 }
 
-export function train(app, { core, title, ranks, view = {} }) {
+export function train(app, { core, level, title, ranks, view = {} }) {
   return app.once(async () => {
-    const result = await app.play({ game: chooseGame(core), core, title, training: true });
+    const result = await app.play({ game: chooseGame(core), core, level, title, training: true });
     if (!result) return app.render();
     const grade = gradeOf(result.score);
     if (setting(SETTINGS.SOUND)) sound.play(grade === "fail" ? "lose" : "win");
@@ -27,7 +28,7 @@ export function train(app, { core, title, ranks, view = {} }) {
       grade,
       score: result.score,
       remark: remarkOf(result),
-      note: ranks?.[grade] ?? "",
+      note: ranks?.[allowedGrade(app.actor, grade)] ?? "",
       ranks
     });
   });

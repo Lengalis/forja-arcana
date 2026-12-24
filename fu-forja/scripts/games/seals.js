@@ -66,9 +66,9 @@ export class Seals extends Minigame {
     // VON: erros que não zeram a fileira
     this.grace = wlp;
     this.pace = (this.temper.pace ?? 1) * (1 + 0.07 * mig + 0.03 * ins);
-    const cursed = this.core.instability * 4 * (1 - 0.12 * ins) + (this.temper.cursed ?? 0);
+    const cursed = this.core.instability * 4 * (1 - 0.12 * ins) + this.level * 0.2 + (this.temper.cursed ?? 0);
     this.rows = LENGTHS.map((length, i) =>
-      this.#makeRow(Math.max(3, length + (this.temper.length ?? 0) - (i > 2 ? Math.floor(dex / 1.5) : 0)), i, cursed)
+      this.#makeRow(Math.max(3, length + (this.temper.length ?? 0) + (this.level > 1 && i < 4 ? 1 : 0) - (i > 2 ? Math.floor(dex / 1.5) : 0)), i, cursed)
     );
     this.index = 0;
     this.combo = 0;
@@ -92,7 +92,7 @@ export class Seals extends Minigame {
     const cracks = i === 0 ? 0 : Math.floor(cursed * (0.5 + i * 0.12) + this.random());
     for (let k = 0; k < Math.min(cracks, Math.ceil(length / 2)); k++) pick().cursed = true;
     if (this.temper.frozen && i > 0) for (let k = 0; k < 1 + (i > 2); k++) pick().frozen = true;
-    const limit = (0.5 + 0.37 * length) * this.pace;
+    const limit = (0.5 + 0.37 * length) * this.pace * (this.accessible ? 1 : 0.89 - this.level * 0.02);
     return { seals, limit, left: limit, at: 0, errors: 0, value: null, mirrored: !!this.temper.mirrored && i % 2 === 1, age: 0 };
   }
 
@@ -175,7 +175,7 @@ export class Seals extends Minigame {
     const { row } = this;
     const ink = inks(this);
     const speed = this.accessible ? 1 : clamp(row.left / row.limit / QUICK, 0, 1);
-    row.value = clamp(0.6 + 0.4 * speed - row.errors * (this.accessible ? 0.12 : 0.05), 0.4, 1);
+    row.value = clamp(0.6 + 0.4 * speed - row.errors * 0.12, 0.4, 1);
     const last = this.index === this.rows.length - 1;
     this.sound?.play("perfect", { combo: this.index * 2 });
     this.hit({ freeze: last ? 0.12 : 0.045, shake: last ? 9 : 4 });

@@ -62,10 +62,10 @@ export class Thermal extends Minigame {
     const { dex, ins, mig, wlp } = this.step;
     const easy = this.accessible;
     this.temper = TEMPER[this.core.element] ?? TEMPER.physical;
-    this.pace = easy ? 0.7 : 1;
-    this.half = (0.115 + 0.012 * mig) * (easy ? 1.3 : 1);
+    this.pace = easy ? 0.7 : 1 + 0.02 * this.level;
+    this.half = (easy ? 0.15 : 0.112 - 0.002 * this.level) + 0.01 * mig;
     this.thrust = 2.7;
-    this.middle = 0.36 + 0.06 * ins;
+    this.middle = 0.35 + 0.05 * ins;
     this.drag = 1.7 * (this.temper.slip ?? 1);
     // DES: inverte o sentido mais rápido
     this.brake = 1.1 + 0.4 * dex;
@@ -225,9 +225,9 @@ export class Thermal extends Minigame {
     this.finish(this.score());
   }
 
-  // 86% do tempo no centro já dá nota máxima
+  // 88% do tempo no centro já dá nota máxima (86% no modo acessível)
   score() {
-    return Math.min(100, (this.gain / (DURATION * 0.86)) * (100 - EMBERS * EMBER_POINTS) + this.caught * EMBER_POINTS);
+    return Math.min(100, (this.gain / (DURATION * (this.accessible ? 0.86 : 0.88))) * (100 - EMBERS * EMBER_POINTS) + this.caught * EMBER_POINTS);
   }
 
   #y(height) {

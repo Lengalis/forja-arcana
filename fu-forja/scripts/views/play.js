@@ -2,6 +2,7 @@ import { ELEMENTS, SETTINGS } from "../constants.js";
 import { html, t } from "../util.js";
 import { setting } from "../settings.js";
 import { button, confirm, gem } from "../ui.js";
+import { challengeBadge } from "./parts.js";
 import { palette } from "../theme.js";
 import { GAMES } from "../games/index.js";
 import * as sound from "../games/sound.js";
@@ -19,8 +20,8 @@ export class Play {
   #leaving = false;
   #controls = "";
 
-  constructor({ app, actor, game, core, title, training = false }) {
-    Object.assign(this, { app, actor, id: game, Game: GAMES[game], core, title, training });
+  constructor({ app, actor, game, core, title, level = 0, training = false }) {
+    Object.assign(this, { app, actor, id: game, Game: GAMES[game], core, title, level, training });
     this.fabula = training ? 1 : rules.fabulaOf(actor);
   }
 
@@ -32,6 +33,7 @@ export class Play {
         <div><h2>${t(`FUF.Game.${id}.name`)}${
           this.training ? html` <small>${t("FUF.Play.training")}</small>` : ""
         }</h2><p>${t(`FUF.Game.${id}.how`)}</p></div>
+        ${challengeBadge(this.level)}
         <span class="fuf-play-die" data-tooltip="${t("FUF.Play.attribute")}">${t(ATTRIBUTES[Game.attribute])} d${die}</span>
         ${button("leavePlay", "fa-solid fa-door-open", t("FUF.Play.leave"), {}, { kind: "quiet" })}
       </header>
@@ -88,6 +90,7 @@ export class Play {
       core: this.core,
       element: ELEMENTS[this.core.element],
       stats: rules.statsOf(this.actor),
+      level: this.level,
       palette: palette(),
       accessible: setting(SETTINGS.ACCESSIBLE),
       reducedMotion: reducedMotion(),

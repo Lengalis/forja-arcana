@@ -76,10 +76,10 @@ export class Wave extends Minigame {
     const easy = this.accessible;
     this.temper = TEMPER[this.core.element] ?? {};
     this.range = this.temper.range ?? [1.2, 3.4];
-    this.limit = easy ? 60 : 17 + mig;
+    this.limit = easy ? 60 : 16.5 - this.level * 0.5 + mig;
     this.left = this.limit;
     this.needed = (1.45 - 0.13 * mig) * (easy ? 0.8 : 1);
-    this.tolerance = (0.135 + 0.014 * wlp + (this.temper.wide ?? 0)) * (easy ? 1.4 : 1);
+    this.tolerance = ((easy ? 0.135 : 0.128 - 0.004 * this.level) + 0.01 * wlp + (this.temper.wide ?? 0)) * (easy ? 1.4 : 1);
     this.snap = (0.01 + 0.007 * dex) * (easy ? 3 : 1);
     this.hint = 0.4 - 0.08 * ins;
     this.unrest = easy ? 0 : 1 - 0.17 * wlp;
@@ -149,7 +149,7 @@ export class Wave extends Minigame {
     if (tuned) {
       const before = Math.floor((this.held / this.needed) * 4);
       this.held += dt;
-      this.sum += clamp((1 - this.error / this.tolerance) / 0.78, 0, 1) * dt;
+      this.sum += clamp((1 - this.error / this.tolerance) / (this.accessible ? 0.78 : 0.84), 0, 1) * dt;
       this.weight += dt;
       if (Math.floor((this.held / this.needed) * 4) > before) this.sound?.play("tap", { combo: before * 3 });
       if (this.held / this.needed > this.leapAt) this.#leap();

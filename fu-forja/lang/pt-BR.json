@@ -2,9 +2,10 @@
   "FUF": {
     "Grade": {
       "fail": "Falha",
-      "normal": "Normal",
-      "great": "Ótimo",
-      "masterwork": "Obra-Prima",
+      "normal": "Comum",
+      "great": "Incomum",
+      "rare": "Raro",
+      "masterwork": "Muito Raro",
       "mythic": "Mítico"
     },
     "Tier": {
@@ -663,7 +664,8 @@
         "sealed": "Item travado: não aceita mais mudanças.",
         "slotFree": "O engaste ficou livre.",
         "returned": "{core} voltou para a mochila.",
-        "restored": "Encantos, têmpera e preço desfeitos. O que foi mudado à mão ficou."
+        "restored": "Encantos, têmpera e preço desfeitos. O que foi mudado à mão ficou.",
+        "locked": "A nota valia {earned}, liberado no nível {level}. Por enquanto, sai {given}."
       },
       "Rite": {
         "keraunos": {
@@ -818,7 +820,8 @@
     },
     "Ladder": {
       "caption": "O que cada grau dá",
-      "below": "até {max}"
+      "below": "até {max}",
+      "level": "nível {level}"
     },
     "Choice": {
       "label": "Minigame",
@@ -908,7 +911,7 @@
       "needTwo": "Escolha dois núcleos.",
       "child": "Híbrido de {element}",
       "tier": "Tier",
-      "tierRise": "T{tier}, ou T{next} com Obra-Prima",
+      "tierRise": "T{tier}, ou T{next} com Muito Raro",
       "species": "Espécie",
       "about": "perto de {value}",
       "accident": "Dois núcleos iguais: {chance} de chance de Acidente. O elemento e a espécie são sorteados, e o tier sobe 1.",
@@ -1228,6 +1231,15 @@
       "sound": {
         "name": "Sons da forja",
         "hint": "O volume segue o controle Interface do Foundry."
+      },
+      "qualityLock": {
+        "name": "Trava de qualidade por nível",
+        "hint": "Até o nível 10 só sai Comum. Incomum no 11, Raro no 21, Muito Raro no 31 e Mítico no 41."
+      },
+      "challenge": {
+        "name": "Dificuldade dos minigames",
+        "hint": "Automática, sobe com a complexidade do encanto. Ou deixe sempre a mesma.",
+        "auto": "Automática"
       }
     },
     "Restore": {
@@ -1235,6 +1247,15 @@
       "hint": "Tira encantos e têmpera. Os núcleos voltam para a mochila.",
       "confirm": "{item} volta a ser como era antes da forja. Os núcleos voltam para a mochila; a Ressonância fica.",
       "yes": "Desfazer tudo"
+    },
+    "Challenge": {
+      "label": "Dificuldade",
+      "hint": "Sobe com o tier do núcleo, com item já encantado e com efeito de gatilho. Quanto mais alta, mais rápido e cheio de obstáculos.",
+      "0": "Brasa",
+      "1": "Chama",
+      "2": "Fornalha",
+      "3": "Inferno",
+      "4": "Abismo"
     },
     "Game": {
       "combo": "Sequência ×{count}",
@@ -1289,7 +1310,7 @@
       },
       "matrix": {
         "name": "Matriz Alquímica",
-        "how": "Cubra a forma inteira e encoste cores iguais: a cor do núcleo vale em dobro. As casas marcadas pedem uma cor. Sem relógio.",
+        "how": "Cubra a forma inteira e encoste cores iguais: a cor do núcleo vale em dobro. As casas marcadas pedem uma cor. Cada partida sorteia uma regra a mais.",
         "keys": "Arraste as peças; botão direito ou R gira. No teclado: setas movem, Q E trocam de peça, Espaço coloca, F conclui",
         "previous": "Peça anterior",
         "next": "Próxima peça",
@@ -1297,11 +1318,33 @@
         "place": "Colocar ou retirar",
         "finish": "Concluir",
         "lifts": "Retiradas livres: {count}",
-        "left": "Peças no estojo: {count}"
+        "left": "Peças no estojo: {count}",
+        "mode": {
+          "calm": {
+            "name": "Clássica",
+            "text": "sem relógio, mas cada retirada custa"
+          },
+          "hourglass": {
+            "name": "Ampulheta",
+            "text": "quanto antes fechar, melhor a nota"
+          },
+          "beat": {
+            "name": "Compasso",
+            "text": "solte a peça quando o aro fechar"
+          },
+          "fog": {
+            "name": "Névoa",
+            "text": "decore, as marcas e as cores vão sumir"
+          },
+          "mercury": {
+            "name": "Mercúrio",
+            "text": "a peça na mão gira sozinha"
+          }
+        }
       },
       "prune": {
         "name": "Lapidação de Impurezas",
-        "how": "Corte cada bolha pelo meio quando o anel branco acender. Cortes seguidos rendem mais; levante a lâmina para passar pelas veias douradas.",
+        "how": "Corte cada bolha pelo meio assim que o anel branco acender: quanto antes, melhor. Não corte os cristais dourados nem as veias.",
         "keys": "Risque com o mouse ou o dedo; no teclado, setas escolhem a bolha e Espaço corta",
         "next": "Próxima bolha",
         "cut": "Cortar",
@@ -1335,7 +1378,7 @@
       },
       "duel": {
         "name": "Duelo de Vontades",
-        "how": "Apare quando os dois arcos se encontrarem na frente do escudo. No fim, aperte sem parar para vencer o choque.",
+        "how": "Apare quando os dois arcos se encontrarem na frente do escudo. No choque, aperte rápido e pare quando ele investir.",
         "keys": "Espaço, Enter, clique ou toque",
         "parry": "Aparar",
         "pushNow": "Empurre!",
@@ -1349,11 +1392,12 @@
           "ice": "Gelo: o golpe demora a descer",
           "light": "Luz: ritmo que muda, com fintas",
           "poison": "Veneno: golpe sofrido custa mais"
-        }
+        },
+        "waitNow": "Pare!"
       },
       "circuit": {
         "name": "Circuito de Éter",
-        "how": "Gire os canos para ligar o cristal à lâmina. Passe pelas estrelas, fuja dos alarmes e feche o caminho antes do pulso.",
+        "how": "Gire os canos para ligar o cristal à lâmina, o mais rápido que der. Passe pelas estrelas, quebre o gelo e cuidado: peças giram sozinhas e dão curto.",
         "keys": "Clique gira, botão direito desgira; no teclado, setas, E e Q. Enter ou o cristal solta o pulso",
         "next": "Próxima peça",
         "turn": "Girar",
@@ -1372,7 +1416,7 @@
       },
       "dual": {
         "name": "Pêndulo de Dualidade",
-        "how": "Bata do lado certo quando a gema cruzar a linha. Segure as gemas longas até o fim.",
+        "how": "Bata do lado certo quando a gema cruzar a linha. Segure as longas até o fim, não bata nas gemas podres e não quebre a sequência.",
         "keys": "A ou ← de um lado, L ou → do outro, Espaço nos dois; no mouse, clique no lado ou na bigorna para os dois",
         "left": "Esquerda",
         "right": "Direita",
@@ -1390,7 +1434,7 @@
       },
       "chart": {
         "name": "Cartografia Astral",
-        "how": "Escolha vetores, inteiros ou moídos, até pousar no meio da constelação. Desvie das fendas; o vórtice é atalho. Sem relógio.",
+        "how": "Escolha vetores, inteiros ou moídos, até pousar no meio da constelação antes do tempo acabar. As fendas com seta mudam de lugar a cada lance.",
         "keys": "Clique no vetor e de novo para lançar; no teclado, 1 a 4 ou setas escolhem, ↑ ↓ moem, Espaço lança, P pousa",
         "next": "Próximo vetor",
         "grind": "Moer",

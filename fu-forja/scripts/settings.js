@@ -1,4 +1,4 @@
-import { MODULE_ID, SETTINGS } from "./constants.js";
+import { CHALLENGES, MODULE_ID, SETTINGS } from "./constants.js";
 
 const world = { scope: "world", config: true };
 const client = { scope: "client", config: true };
@@ -13,6 +13,16 @@ export function registerSettings({ onChange, games }) {
   register(SETTINGS.OPEN, { ...world, type: Boolean, default: true });
   register(SETTINGS.COSTS, { ...world, type: Boolean, default: true });
   register(SETTINGS.LEVEL_CAP, { ...world, type: Boolean, default: true });
+  register(SETTINGS.QUALITY_LOCK, { ...world, type: Boolean, default: true });
+  register(SETTINGS.CHALLENGE, {
+    ...world,
+    type: String,
+    default: "auto",
+    choices: {
+      auto: "FUF.Settings.challenge.auto",
+      ...Object.fromEntries(Array.from({ length: CHALLENGES }, (_, level) => [level, `FUF.Challenge.${level}`]))
+    }
+  });
   register(SETTINGS.START_SLOTS, {
     ...world,
     type: Number,

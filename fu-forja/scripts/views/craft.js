@@ -2,7 +2,7 @@ import { ELEMENTS, FLAGS, MODULE_ID } from "../constants.js";
 import { html, raw, t } from "../util.js";
 import { data, empty, field, heading, portrait, searchKey } from "../ui.js";
 import * as rules from "../rules/index.js";
-import { disc, coreTray, noCores, offerList, ladder, actionBar, typeLabel, money, currency, triggersOff } from "./parts.js";
+import { disc, coreTray, noCores, offerList, ladder, actionBar, challengeOf, typeLabel, money, currency, triggersOff } from "./parts.js";
 import * as run from "./run.js";
 
 const TYPES = ["weapon", "shield", "armor", "accessory"];
@@ -128,12 +128,13 @@ export default {
           t("FUF.Craft.name"),
           html`<input type="text" data-field="name" value="${app.state.name ?? ""}" placeholder="${r.suggested}" maxlength="80">`
         )}<p class="fuf-soft">${typeLabel(base)}, ${t("FUF.Craft.from", { base: base.name })}</p></div>
-        ${quality ? ladder(quality.ranks, { fail: t("FUF.Craft.fail") }) : ""}${quality?.trigger ? triggersOff() : ""}`,
+        ${quality ? ladder(quality.ranks, { fail: t("FUF.Craft.fail"), actor }) : ""}${quality?.trigger ? triggersOff() : ""}`,
       bar: actionBar({
         actor,
         check,
         cost: ready ? rules.costOf("craft", params) : null,
         core: chosen?.core,
+        level: ready ? challengeOf(chosen.core, quality.trigger) : null,
         direct: ready,
         extra: game.user.isGM
           ? html`<label class="fuf-check"><input type="checkbox" data-field="free"${params.free ? raw(" checked") : ""}><span>${t("FUF.Craft.free", { currency: currency() })}</span></label>`
@@ -167,6 +168,7 @@ export default {
       const { params, chosen, quality } = await resolve(app, app.actor);
       return run.forge(app, {
         core: chosen.core,
+        level: challengeOf(chosen.core, quality.trigger),
         title: t("FUF.Craft.playing", { name: params.name }),
         ranks: quality.ranks,
         view: { slot: 0 },
@@ -175,7 +177,7 @@ export default {
     },
     train: async (target, app) => {
       const { chosen, quality, base } = await resolve(app, app.actor);
-      return run.train(app, { core: chosen.core, title: base.name, ranks: quality?.ranks });
+      return run.train(app, { core: chosen.core, level: challengeOf(chosen.core, quality?.trigger), title: base.name, ranks: quality?.ranks });
     },
     direct: async (target, app) => {
       const { params, quality } = await resolve(app, app.actor);

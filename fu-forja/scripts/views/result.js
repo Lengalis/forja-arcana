@@ -29,7 +29,7 @@ export function renderResult(result, app) {
         ${result.remark ? html`<p class="fuf-soft">${result.remark}</p>` : ""}
         ${
           training
-            ? html`<p>${result.note ? t("FUF.Result.wouldGive", { text: result.note }) : t("FUF.Result.wouldFail")}</p>${result.ranks ? ladder(result.ranks, { fail: t("FUF.Result.nothing"), reached: grade }) : ""}`
+            ? html`<p>${result.note ? t("FUF.Result.wouldGive", { text: result.note }) : t("FUF.Result.wouldFail")}</p>${result.ranks ? ladder(result.ranks, { fail: t("FUF.Result.nothing"), reached: grade, actor: app.actor }) : ""}`
             : html`<strong class="fuf-result-name">${outcome.itemName}</strong><ul class="fuf-lines">${outcome.lines.map(
                 line => html`<li class="tone-${line.tone ?? "soft"}"><i class="${line.icon}" inert></i><span>${line.text}</span></li>`
               )}</ul>

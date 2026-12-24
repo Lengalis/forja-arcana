@@ -1,4 +1,4 @@
-import { MODULE_ID, SETTINGS } from "../constants.js";
+import { MODULE_ID, SETTINGS, GRADES } from "../constants.js";
 import { t, clamp } from "../util.js";
 import { readCore } from "./cores.js";
 import { readForge, isForgeable, isLocked, isEquipped, printed, MAX_HEAT } from "./forge.js";
@@ -27,8 +27,18 @@ export const RISKY_LEVEL = 4;
 // npc não tem zenit
 const pays = actor => actor?.type === "character" && setting(SETTINGS.COSTS);
 export const zenitOf = actor => actor?.system.resources?.zenit?.value ?? 0;
+const ceilingAt = level => CEILINGS.find(([from]) => level >= from)[1];
 export const ceilingFor = actor =>
-  actor?.type === "character" && setting(SETTINGS.LEVEL_CAP) ? CEILINGS.find(([level]) => actor.system.level.value >= level)[1] : Infinity;
+  actor?.type === "character" && setting(SETTINGS.LEVEL_CAP) ? ceilingAt(actor.system.level.value) : Infinity;
+// a nota pode passar disso, a qualidade gravada não
+export const gradeCap = actor =>
+  actor?.type === "character" && setting(SETTINGS.QUALITY_LOCK)
+    ? Object.keys(GRADES).findLast(grade => actor.system.level.value >= GRADES[grade].level)
+    : "mythic";
+export const allowedGrade = (actor, grade) => {
+  const cap = gradeCap(actor);
+  return GRADES[grade].min > GRADES[cap].min ? cap : grade;
+};
 // 100% de pureza paga metade
 const forgeFee = core => Math.round((FORGE_FEE[core.tier] * (1.5 - core.purity)) / 10) * 10;
 const roomFor = (actor, forge) => ceilingFor(actor) - magicValue(forge);
@@ -58,12 +68,22 @@ export function costOf(op, params) {
 // item pode ser só os dados
 export function offers({ actor, item, core, slot = 0 }) {
   const forge = readForge(item);
-  const room = roomFor(actor, forge) + (forge.sockets[slot]?.zenit ?? 0);
+  const spare = (forge.sockets[slot]?.zenit ?? 0) - magicValue(forge);
+  const room = ceilingFor(actor) + spare;
+  // grau trancado mostra o que vai valer quando o nível chegar
+  const cap = GRADES[gradeCap(actor)].min;
+  const later = setting(SETTINGS.LEVEL_CAP)
+    ? Object.fromEntries(
+        Object.entries(GRADES)
+          .filter(([, grade]) => grade.min > cap)
+          .map(([id, grade]) => [id, ceilingAt(grade.level) + spare])
+      )
+    : {};
   const taken = new Map(forge.sockets.filter((s, i) => s && i !== slot).map(s => [s.qualityId, s.core]));
   const list = qualityIds()
     .filter(id => fits(id, item, core))
     .map(id => {
-      const { blocked, when, ...offer } = qualityOffer(id, core, room, actor);
+      const { blocked, when, ...offer } = qualityOffer(id, core, room, actor, later);
       const twin = taken.get(id);
       // dois bônus com o mesmo nome se sobrescrevem no sistema
       const repeated = twin && qualityOffer(id, twin, room).name === offer.name;
@@ -150,8 +170,9 @@ function* qualityProblems({ actor, item, core, slot, qualityId }) {
   if (offer.disabled) return yield ["FUF.Rules.Error.reason", { reason: offer.disabled }];
   const forge = readForge(item);
   const room = roomFor(actor, forge);
-  if (stepFor(core, "mythic") > stepFor(core, "mythic", room))
-    yield ["FUF.Rules.Warn.ceiling", { zenit: STEP_ZENIT[stepFor(core, "mythic", room)] }, "warning"];
+  const cap = gradeCap(actor);
+  if (stepFor(core, cap) > stepFor(core, cap, room))
+    yield ["FUF.Rules.Warn.ceiling", { zenit: STEP_ZENIT[stepFor(core, cap, room)] }, "warning"];
   // avisa o que vai despertar ou se perder
   const next = { ...forge, sockets: forge.sockets.with(slot, { core }) };
   const word = wordFor(next, item);

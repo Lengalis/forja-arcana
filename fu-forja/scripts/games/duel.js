@@ -24,9 +24,10 @@ const SHIELD = { x: 574, y: 196, r: 112, squash: 0.52 };
 const EDGE = SHIELD.x - SHIELD.r * SHIELD.squash;
 const BAR = { x: 118, y: 368, w: 524, h: 18 };
 const SWING = 0.3;
-const HITS = 8;
-const CLASH = { seconds: 4.4, surgeEvery: 1.15, surge: 0.34 };
-const WORTH = { perfect: 1, good: 0.74, block: 0.35, miss: 0 };
+const HITS = [12, 13, 14, 15, 16];
+const CLASH = { seconds: 4.6, surgeEvery: 1.25, surge: 0.42, notice: 0.2 };
+const WORTH = { perfect: 1, good: 0.55, block: 0.2, miss: 0 };
+const PAY = { guard: 78, clash: 22 };
 
 // wait: tempo depois do golpe anterior. Na finta a garra não brilha.
 const PHRASES = {
@@ -35,8 +36,21 @@ const PHRASES = {
   double: [{ wait: 1.2 }, { wait: 0.52 }],
   triple: [{ wait: 1.2 }, { wait: 0.46 }, { wait: 0.46 }],
   feint: [{ wait: 1.05, feint: true }, { wait: 0.95 }],
-  delayed: [{ wait: 1.75 }]
+  delayed: [{ wait: 1.75 }],
+  // para no alto antes de descer
+  hang: [{ wait: 1.5, hang: 0.34 }],
+  rake: [{ wait: 1.15 }, { wait: 0.4 }, { wait: 0.4 }, { wait: 0.62 }],
+  limp: [{ wait: 1.1 }, { wait: 0.72 }, { wait: 0.4 }],
+  bait: [{ wait: 0.95, feint: true }, { wait: 0.55, feint: true }, { wait: 0.8 }]
 };
+// golpes que entram no meio dos do elemento, por dificuldade
+const EXTRAS = [
+  ["hang", "limp"],
+  ["hang", "limp", "feint"],
+  ["hang", "limp", "bait"],
+  ["hang", "rake", "bait", "limp"],
+  ["hang", "rake", "bait", "rake"]
+];
 const STYLES = {
   physical: ["claw", "double", "heavy", "claw"],
   air: ["double", "claw", "triple", "double"],
@@ -59,13 +73,15 @@ export class Duel extends Minigame {
     const { step, core, accessible } = this;
     this.clock = 0;
     this.phaseName = "duel";
-    this.pace = accessible ? 1.35 : 1;
-    this.lead = SWING + 0.06 + step.ins * 0.03;
+    this.hits = accessible ? 8 : HITS[this.level];
+    this.pace = accessible ? 1.35 : 0.84 - this.level * 0.035;
+    this.swing = accessible ? SWING : 0.27 - this.level * 0.012;
+    this.lead = this.swing + 0.03 + step.ins * 0.02 + (accessible ? 0.05 : 0);
     this.windows = accessible
       ? { perfect: 0.16, good: 0.34, block: 0.42 }
-      : { perfect: 0.05 + step.dex * 0.01, good: 0.105 + step.dex * 0.016, block: 0.165 + step.dex * 0.015 };
+      : { perfect: 0.03 + step.dex * 0.002 - this.level * 0.0015, good: 0.07 + step.dex * 0.006, block: 0.115 + step.dex * 0.008 };
     this.force = 0.05 + step.mig * 0.0065;
-    this.drag = 0.17 * (PRESSURE[core.element] ?? 1) * (1 + core.instability * 0.5) * (1 - step.wlp * 0.1) * (accessible ? 0.6 : 1);
+    this.drag = (accessible ? 0.17 : 0.16 + this.level * 0.005) * (PRESSURE[core.element] ?? 1) * (1 + core.instability * 0.5) * (1 - step.wlp * 0.1) * (accessible ? 0.6 : 1);
     this.will = 0.4;
     this.shownWill = 0.4;
     this.values = [];
@@ -85,17 +101,24 @@ export class Duel extends Minigame {
 
   #compose() {
     const style = STYLES[this.core.element] ?? STYLES.physical;
+    const extras = this.accessible ? [] : EXTRAS[this.level];
     const trick = this.core.instability * (1 - this.step.wlp * 0.2);
     const moves = [];
     let at = 0.35;
     let real = 0;
-    for (let i = 0; real < HITS; i++) {
-      const name = i > 0 && i % 4 === 3 && this.random() < trick * 1.6 ? "feint" : style[i % style.length];
-      for (const [k, { wait, heavy = false, feint = false }] of PHRASES[name].entries()) {
-        if (real === HITS) break;
+    for (let i = 0; real < this.hits; i++) {
+      const odd = i % 2 === 1 && extras.length;
+      const name =
+        i > 0 && i % 4 === 3 && this.random() < trick * 1.6
+          ? "feint"
+          : odd
+            ? extras[Math.floor(this.random() * extras.length)]
+            : style[(this.accessible ? i : Math.floor(this.random() * style.length)) % style.length];
+      for (const [k, { wait, heavy = false, feint = false, hang = 0 }] of PHRASES[name].entries()) {
+        if (real === this.hits) break;
         at += (wait + (k ? 0 : (this.random() - 0.5) * (0.1 + trick * 0.5))) * this.pace;
         const windup = Math.min(k ? 0.26 : heavy ? 0.95 : 0.66, wait - SWING) * this.pace;
-        moves.push({ at, windup, heavy, feint, arm: moves.length % 2, done: false });
+        moves.push({ at, windup: windup + hang, hang, heavy, feint, arm: moves.length % 2, done: false });
         if (!feint) real++;
       }
     }
@@ -132,16 +155,16 @@ export class Duel extends Minigame {
       move.glint = this.clock;
       this.sound?.play("warn", { combo: move.heavy ? 0 : 4 });
     }
-    if (move.feint && left <= SWING) {
+    if (move.feint && left <= this.swing) {
       move.done = true;
       this.sound?.play("tap");
       return;
     }
     if (left < -this.windows.block) this.#resolve(move, "miss");
-    const swing = left < SWING;
-    const wind = clamp((SWING + move.windup - left) / move.windup, 0, 1);
-    pose.rear = swing ? 1 - easeOut((SWING - left) / SWING) : approach(pose.rear, easeInOut(wind) * (move.heavy ? 1.25 : 1), 16, dt);
-    pose.lunge = swing ? clamp((SWING - left) / SWING, 0, 1) ** 1.7 : approach(pose.lunge, 0, 9, dt);
+    const swing = left < this.swing;
+    const wind = clamp((this.swing + move.windup - left) / (move.windup - move.hang), 0, 1);
+    pose.rear = swing ? 1 - easeOut((this.swing - left) / this.swing) : approach(pose.rear, easeInOut(wind) * (move.heavy ? 1.25 : 1), 16, dt);
+    pose.lunge = swing ? clamp((this.swing - left) / this.swing, 0, 1) ** 1.7 : approach(pose.lunge, 0, 9, dt);
     pose.jaw = approach(pose.jaw, swing ? 1 : 0.15 + wind * 0.35, 14, dt);
   }
 
@@ -150,9 +173,12 @@ export class Duel extends Minigame {
     this.clashTime += dt;
     this.clashLeft -= dt;
     this.heat = Math.max(0, this.heat - dt * 1.6);
-    this.surging = this.clashTime % CLASH.surgeEvery > CLASH.surgeEvery - CLASH.surge;
+    // avisa antes de valer, senão ninguém para a tempo
+    const beat = this.clashTime % CLASH.surgeEvery;
+    this.surging = beat > CLASH.surgeEvery - CLASH.surge;
+    this.brewing = !this.accessible && beat > CLASH.surgeEvery - CLASH.surge - CLASH.notice;
     const push = this.holding ? (this.accessible ? 0.42 : 0.2) + this.step.mig * 0.02 : 0;
-    this.#shift((push - this.drag * (this.surging ? 2 : 1)) * dt);
+    this.#shift((push - this.drag * (this.surging ? (this.accessible ? 2 : 1.4) : 1)) * dt);
     pose.rear = approach(pose.rear, 0, 8, dt);
     pose.lunge = approach(pose.lunge, 0.32 + (0.5 - this.will) * 0.3, 8, dt);
     pose.jaw = approach(pose.jaw, this.surging ? 1.15 : 0.85, 12, dt);
@@ -177,9 +203,11 @@ export class Duel extends Minigame {
   }
 
   score() {
-    const guard = this.values.reduce((sum, value) => sum + value, 0) / HITS;
-    const clash = this.won ? 1 : this.phaseName === "clash" ? this.will * 0.75 : 0;
-    return clamp(guard * 74 + clash * 26 - Math.min(10, Math.max(0, this.wasted - 1) * 1.5), 0, 100);
+    const guard = this.values.reduce((sum, value) => sum + value, 0) / this.hits;
+    // vencer raspando vale menos que vencer com folga
+    const spare = this.accessible ? 1 : clamp(this.clashLeft / CLASH.seconds / 0.3, 0, 1);
+    const clash = this.won ? 0.8 + 0.2 * spare : this.phaseName === "clash" ? this.will * 0.6 : 0;
+    return clamp(guard * PAY.guard + clash * PAY.clash - Math.min(10, Math.max(0, this.wasted - 1) * 1.5), 0, 100);
   }
 
   #press() {
@@ -207,10 +235,19 @@ export class Duel extends Minigame {
     if (now - this.lastPush < 0.08) return;
     this.lastPush = now;
     this.heat = Math.min(1, this.heat + 0.2);
-    this.#shift(this.force * (this.surging ? 0.6 : 1));
+    if (this.surging && !this.accessible) return this.#rebuff();
+    this.#shift(this.force);
     this.sound?.play("tap", { combo: Math.round(this.will * 12) });
     this.burst(this.#meet(), SHIELD.y, { color: inks(this).gold, count: 7, speed: 220, life: 0.35 });
     if (this.will >= 1) this.#win();
+  }
+
+  // empurrar contra a investida devolve o golpe
+  #rebuff() {
+    this.#shift(-0.03);
+    this.sound?.play("miss");
+    this.hit({ freeze: 0, shake: 4 });
+    this.burst(this.#meet(), SHIELD.y, { color: this.palette.danger, count: 6, speed: 200, life: 0.3 });
   }
 
   #resolve(move, grade) {
@@ -231,7 +268,8 @@ export class Duel extends Minigame {
     }
     const perfect = grade === "perfect";
     this.combo = grade === "block" ? 0 : this.combo + 1;
-    this.#shift(perfect ? 0.045 : grade === "good" ? 0.028 : 0);
+    // a mesma vantagem no fim, seja qual for o número de golpes
+    this.#shift((perfect ? 0.36 : grade === "good" ? 0.2 : 0) / this.hits);
     this.flash = perfect ? 1 : 0.6;
     this.pose.hurt = perfect ? 1 : 0.5;
     this.sound?.play("strike");
@@ -273,7 +311,7 @@ export class Duel extends Minigame {
   }
 
   status() {
-    const done = this.values.length / HITS;
+    const done = this.values.length / this.hits;
     const clash = this.phaseName === "duel" ? 0 : clamp(1 - this.clashLeft / (CLASH.seconds * (this.accessible ? 1.5 : 1)), 0, 1);
     return {
       progress: done * 0.72 + clash * 0.28,
@@ -311,16 +349,16 @@ export class Duel extends Minigame {
     this.#drawBar(ctx, ink);
     this.pulses.draw(ctx);
     hint(ctx, this, 36, 500);
-    if (this.phaseName === "clash" && this.clashTime < 1.6) {
+    if (this.phaseName === "clash" && (this.brewing || this.clashTime < 0.85 || this.accessible)) {
       const pop = this.reducedMotion ? 1 : 1 + Math.sin(this.clashTime * 14) * 0.04;
       caption(
         ctx,
         this,
-        t(this.accessible ? "FUF.Game.duel.holdNow" : "FUF.Game.duel.pushNow"),
+        t(`FUF.Game.duel.${this.accessible ? "holdNow" : this.brewing ? "waitNow" : "pushNow"}`),
         380,
         52,
         30 * pop,
-        ink.light ? ink.goldHot : ink.gold
+        this.brewing ? this.palette.danger : ink.light ? ink.goldHot : ink.gold
       );
     }
   }
@@ -654,7 +692,7 @@ export class Duel extends Minigame {
     ctx.save();
     ctx.lineCap = "round";
     if (!ink.light) ctx.globalCompositeOperation = "lighter";
-    const tide = 1 + (this.surging ? 0.55 : 0) + Math.sin(this.clock * 30) * 0.08;
+    const tide = 1 + (this.surging || this.brewing ? 0.55 : 0) + Math.sin(this.clock * 30) * 0.08;
     for (const [from, color, core, width] of [
       [mouth, this.element.color, ink.light ? "#ffffff" : this.element.glow, 24 * tide],
       [point(EDGE, y), ink.gold, "#fff8dd", 22 + this.heat * 16]
@@ -822,7 +860,7 @@ export class Duel extends Minigame {
   // os arcos se encontram no instante do contato
   #drawCue(ctx, move, ink) {
     const left = move.at - this.clock;
-    const total = move.windup + SWING;
+    const total = move.windup + this.swing;
     if (left > total || left < -this.windows.good) return;
     const near = Math.abs(left) <= this.windows.good;
     const open = clamp(left / total, 0, 1) * Math.PI;

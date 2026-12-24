@@ -8,10 +8,10 @@ import { newRecipe, normalizeRecipe, briefRecipe, triggerText, describeRecipe, c
 export const STEP_ZENIT = Object.freeze([500, 700, 1000, 1500, 2000, 2500]);
 // o degrau 5 só sai com mítico no tier 4
 const STEPS = Object.freeze({
-  1: { normal: 0, great: 0, masterwork: 1, mythic: 2 },
-  2: { normal: 0, great: 1, masterwork: 2, mythic: 3 },
-  3: { normal: 1, great: 2, masterwork: 3, mythic: 4 },
-  4: { normal: 2, great: 3, masterwork: 4, mythic: 5 }
+  1: { normal: 0, great: 0, rare: 1, masterwork: 1, mythic: 2 },
+  2: { normal: 0, great: 1, rare: 1, masterwork: 2, mythic: 3 },
+  3: { normal: 0, great: 1, rare: 2, masterwork: 3, mythic: 4 },
+  4: { normal: 1, great: 2, rare: 3, masterwork: 4, mythic: 5 }
 });
 export const RANKS = Object.freeze(Object.keys(GRADES).filter(g => g !== "fail"));
 
@@ -418,7 +418,7 @@ const STATUS_ART = { slow: "Slow", dazed: "Dazed", weak: "Weak", shaken: "Shaken
 const statusArt = element => STATUS_ART[STATUS_OF[element]];
 
 const RECIPE_PREFIX = "recipe:";
-const RECIPE_SCALE = Object.freeze({ normal: 0.75, great: 1, masterwork: 1.25, mythic: 1.5 });
+const RECIPE_SCALE = Object.freeze({ normal: 0.75, great: 1, rare: 1.1, masterwork: 1.25, mythic: 1.5 });
 
 // qualidade do catálogo ou receita do mundo
 function entryOf(id) {
@@ -463,9 +463,10 @@ export function qualityRecipe(id, core, step, grade, holder = null) {
   return holder?.type === "npc" ? withoutIP(recipe) : recipe;
 }
 
-export function qualityOffer(id, core, ceiling, holder) {
+// later: teto de cada grau que o nível ainda não liberou
+export function qualityOffer(id, core, ceiling, holder, later = {}) {
   const entry = entryOf(id);
-  const steps = Object.fromEntries(RANKS.map(g => [g, stepFor(core, g, ceiling)]));
+  const steps = Object.fromEntries(RANKS.map(g => [g, stepFor(core, g, later[g] ?? ceiling)]));
   const at = grade => qualityRecipe(id, core, Math.max(0, steps[grade]), grade, holder);
   const first = at("great");
   return {

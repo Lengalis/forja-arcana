@@ -1,4 +1,4 @@
-import { FLAGS, GRADES, MAX_SLOTS, MODULE_ID, SETTINGS, SPECIES, SYSTEM_ID } from "../constants.js";
+import { CHALLENGES, FLAGS, GRADES, MAX_SLOTS, MODULE_ID, SETTINGS, SPECIES, SYSTEM_ID } from "../constants.js";
 import { html, raw, t } from "../util.js";
 import { setting } from "../settings.js";
 import {
@@ -17,6 +17,7 @@ import {
   select
 } from "../ui.js";
 import { GAMES } from "../games/index.js";
+import { gradeCap } from "../rules/index.js";
 
 const MILESTONES = [
   { at: 5, key: "link1", done: forge => forge.links[0] },
@@ -247,12 +248,30 @@ export function offerList(offers, quality) {
   )}</div>`;
 }
 
-export function ladder(ranks, { fail, reached = null } = {}) {
+// tier do núcleo, mais um por complicação (item já encantado, efeito com gatilho). O modo acessível fica no nível 0.
+export function challengeOf(core, ...extras) {
+  if (setting(SETTINGS.ACCESSIBLE)) return 0;
+  const fixed = setting(SETTINGS.CHALLENGE);
+  return fixed === "auto" ? Math.min(CHALLENGES - 1, core.tier - 1 + extras.filter(Boolean).length) : Number(fixed);
+}
+
+export const challengeBadge = level =>
+  html`<span class="fuf-challenge" data-tooltip="${t("FUF.Challenge.hint")}"><span>${t("FUF.Challenge.label")}</span><b>${t(`FUF.Challenge.${level}`)}</b><span class="fuf-flames" inert>${Array.from(
+    { length: CHALLENGES },
+    (_, i) => html`<i class="fa-solid fa-fire${i <= level ? " is-lit" : ""}"></i>`
+  )}</span></span>`;
+
+export function ladder(ranks, { fail, reached = null, actor = null } = {}) {
+  const cap = GRADES[gradeCap(actor)].min;
   const rows = [["fail", fail], ...Object.entries(ranks)];
   return html`<div class="fuf-ladder"><table><caption class="fuf-sr">${t("FUF.Ladder.caption")}</caption><tbody>${rows.map(
     ([grade, text]) => html`
-    <tr class="${gradeTone(grade)}${grade === reached ? " is-reached" : ""}"><th scope="row">${gradeName(grade)}</th><td class="fuf-ladder-min">${
-      grade === "fail" ? t("FUF.Ladder.below", { max: GRADES.normal.min - 1 }) : `${GRADES[grade].min}+`
+    <tr class="${gradeTone(grade)}${grade === reached ? " is-reached" : ""}${GRADES[grade].min > cap ? " is-locked" : ""}"><th scope="row">${gradeName(grade)}</th><td class="fuf-ladder-min">${
+      grade === "fail"
+        ? t("FUF.Ladder.below", { max: GRADES.normal.min - 1 })
+        : GRADES[grade].min > cap
+          ? html`<i class="fa-solid fa-lock" inert></i>${t("FUF.Ladder.level", { level: GRADES[grade].level })}`
+          : `${GRADES[grade].min}+`
     }</td><td>${text}</td></tr>`
   )}</tbody></table></div>`;
 }
@@ -292,7 +311,7 @@ export function chooseGame(core) {
 }
 
 // hint: falta escolher algo, não é erro
-export function actionBar({ actor, cost = null, check = null, note = "", core = null, direct = false, extra = "", primary }) {
+export function actionBar({ actor, cost = null, check = null, note = "", core = null, level = null, direct = false, extra = "", primary }) {
   const blocked = check && !check.ok;
   const have = zenitOf(actor);
   return html`<div class="fuf-bar-info">
@@ -316,7 +335,7 @@ export function actionBar({ actor, cost = null, check = null, note = "", core = 
     <div class="fuf-bar-actions">
       ${
         core
-          ? html`${gameSelect(core)}${button("train", "fa-solid fa-dumbbell", t("FUF.Bar.train"), {}, { kind: "quiet", tooltip: t("FUF.Bar.trainHint") })}`
+          ? html`${level === null ? "" : challengeBadge(level)}${gameSelect(core)}${button("train", "fa-solid fa-dumbbell", t("FUF.Bar.train"), {}, { kind: "quiet", tooltip: t("FUF.Bar.trainHint") })}`
           : ""
       }
       ${direct && game.user.isGM ? button("direct", "fa-solid fa-hand-sparkles", t("FUF.Bar.direct"), {}, { kind: "quiet", disabled: blocked, tooltip: t("FUF.Bar.directHint") }) : ""}

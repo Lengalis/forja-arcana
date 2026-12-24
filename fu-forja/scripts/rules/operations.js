@@ -8,7 +8,7 @@ import { settle, effectsOfKind, magicValue } from "./awaken.js";
 import { qualityEffects, qualityRecipe, stepFor, STEP_ZENIT } from "./catalog.js";
 import { describeRecipe } from "./recipes.js";
 import { temperEffects, temperText, corruptionOf, corruptionEffects, corruptionInfo, overloadEffects, overloadInfo } from "./pacts.js";
-import { check, costOf, bonusScore, zenitOf, ceilingFor, fabulaOf, RISKY_LEVEL } from "./costs.js";
+import { check, costOf, bonusScore, zenitOf, ceilingFor, allowedGrade, fabulaOf, RISKY_LEVEL } from "./costs.js";
 import { effectFlag } from "./native.js";
 import { spendFabula } from "./actor.js";
 
@@ -21,12 +21,21 @@ function demand(op, params) {
   if (!ok) throw new ForgeError("FUF.Rules.Error.reason", { reason: error });
 }
 
-// sem jogar não soma bônus
+// sem jogar não soma bônus. Bônus nenhum chega no mítico, esse só na mão
 function judge(result, help) {
   const played = result && !result.direct && !result.abandoned;
   const bonus = played ? bonusScore(help).total : 0;
-  const score = clamp(Math.round((result?.score ?? GRADES.great.min) + bonus), 0, 100);
+  const raw = Math.round(result?.score ?? GRADES.great.min);
+  const score = clamp(raw + bonus, 0, raw < GRADES.mythic.min ? GRADES.mythic.min - 1 : 100);
   return { score, grade: gradeOf(score), bonus, played };
+}
+
+// o mestre aplicando direto passa por cima da trava
+function lockQuality(verdict, actor, result) {
+  const grade = result?.direct && game.user.isGM ? verdict.grade : allowedGrade(actor, verdict.grade);
+  if (grade === verdict.grade) return { verdict };
+  const names = { earned: t(GRADES[verdict.grade].label), given: t(GRADES[grade].label), level: GRADES[verdict.grade].level };
+  return { verdict: { ...verdict, grade }, held: line("fa-solid fa-lock", text("locked", names), "info") };
 }
 
 const alive = item => !item.parent || item.parent.items.has(item.id);
@@ -121,9 +130,10 @@ export async function enchant({ actor, item, core, slot, qualityId, result = nul
   actor ??= item.actor;
   const params = { actor, item, core, slot, qualityId };
   demand("enchant", params);
-  const verdict = judge(result, { item, bond, helpers: result?.helpers });
+  const earned = judge(result, { item, bond, helpers: result?.helpers });
+  const { verdict, held } = lockQuality(earned, actor, result);
   const cost = costOf("enchant", params);
-  const fabulaGained = reward(actor, verdict);
+  const fabulaGained = reward(actor, earned);
   const ok = verdict.grade !== "fail";
   const coreLabel = core.name;
   const lines = await transact([actor, item, core], async tx => {
@@ -139,6 +149,7 @@ export async function enchant({ actor, item, core, slot, qualityId, result = nul
     await settleAccounts(tx, actor, { ...cost, fabula: fabulaGained });
     return [
       line("fa-solid fa-wand-magic-sparkles", `${made.name}: ${describeRecipe(made.recipe)}`, "ok"),
+      held,
       ...wakeLines(made),
       equipLine(item),
       paidLine(cost)
@@ -149,6 +160,7 @@ export async function enchant({ actor, item, core, slot, qualityId, result = nul
     op: "enchant",
     ok,
     score: verdict.score,
+    grade: verdict.grade,
     actor,
     item,
     fabulaGained,
@@ -163,12 +175,13 @@ export async function craft({ actor = null, base, name, img, core, qualityId, re
   if (free && !game.user.isGM) throw new ForgeError("FUF.Rules.Error.gmOnly");
   const params = { actor, base, name, core, qualityId, free };
   demand("craft", params);
-  const verdict = judge(result, { bond, helpers: result?.helpers });
+  const earned = judge(result, { bond, helpers: result?.helpers });
+  const { verdict, held } = lockQuality(earned, actor, result);
   const ok = verdict.grade !== "fail";
   const owned = !!base.actor && base.actor === actor;
   // falhou: não cobra a base
   const cost = ok ? costOf("craft", params) : free ? { zenit: 0 } : costOf("enchant", params);
-  const fabulaGained = reward(actor, verdict);
+  const fabulaGained = reward(actor, earned);
   let item = owned ? base : null;
   const title = name?.trim() || base.name;
   const lines = await transact([actor, base, core], async tx => {
@@ -193,6 +206,7 @@ export async function craft({ actor = null, base, name, img, core, qualityId, re
     await settleAccounts(tx, actor, { ...cost, fabula: fabulaGained });
     return [
       line("fa-solid fa-wand-magic-sparkles", `${made.name}: ${describeRecipe(made.recipe)}`, "ok"),
+      held,
       ...wakeLines(made),
       equipLine(item),
       paidLine(cost)
@@ -202,6 +216,7 @@ export async function craft({ actor = null, base, name, img, core, qualityId, re
     op: "craft",
     ok,
     score: verdict.score,
+    grade: verdict.grade,
     actor,
     item: ok ? item : null,
     target: ok ? item : { name: title, img: img ?? base.img },
@@ -268,7 +283,7 @@ export async function fuse({ actor = null, a, b, result = null, bond }) {
       echo: shadow(element, first, second),
       tier: Math.min(4, first.tier + (accident || (rises && fine) ? 1 : 0)),
       species: accident ? pick(Object.keys(SPECIES).filter(s => s !== first.species)) : child.species,
-      purity: clamp(child.purity + { normal: -0.05, great: 0, masterwork: 0.05, mythic: 0.1 }[verdict.grade], 0.3, 1)
+      purity: clamp(child.purity + { normal: -0.05, great: 0, rare: 0.02, masterwork: 0.05, mythic: 0.1 }[verdict.grade], 0.3, 1)
     };
   }
   const data = made && coreItemData(made);

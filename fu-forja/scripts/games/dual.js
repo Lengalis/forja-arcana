@@ -21,16 +21,28 @@ const OPPOSITES = {
   poison: "bolt",
   physical: "light"
 };
-const WORTH = { perfect: 1, good: 0.72, late: 0.4, miss: 0 };
+const WORTH = { perfect: 1, good: 0.58, late: 0.25, miss: 0 };
+// quanto da nota vem da maior sequência sem erro
+const STREAK = 12;
 
 // Oito tempos por compasso. L/R batida, B as duas, l/r seguido de traços = nota longa.
 // Fora o B nunca pede as duas mãos, dá pra jogar só no mouse.
 const BARS = {
   easy: ["L.R.L.R.", "L.L.R.R.", "L...R.L.", "L.R...B."],
   steady: ["L.LR..R.", "l--.R.R.", "L.R.LR..", "B...L.R.", "R.L-.LR."],
-  hard: ["LR.L.RL.", "l---R.LR", "L.LRB...", "B.L.B.R.", "LRL.RLR."]
+  hard: ["LR.L.RL.", "l---R.LR", "L.LRB...", "B.L.B.R.", "LRL.RLR."],
+  wild: ["LRLR.LRL", "LLRRL.RL", "B.LRB.LR", "LRLRLR.B", "RRL.LLRL", "l--RLRL."]
 };
-const PLAN = ["easy", "easy", "steady", "steady", "hard", "hard"];
+const PLANS = [
+  ["easy", "steady", "steady", "hard", "steady", "hard", "hard", "hard"],
+  ["steady", "steady", "hard", "hard", "steady", "hard", "wild", "hard"],
+  ["steady", "hard", "hard", "wild", "hard", "hard", "wild", "wild"],
+  ["steady", "hard", "wild", "hard", "wild", "hard", "wild", "wild", "wild"],
+  ["hard", "wild", "hard", "wild", "wild", "hard", "wild", "wild", "wild", "wild"]
+];
+// compassos que disparam: tudo aperta sem aviso
+const SURGES = [0, 1, 1, 2, 3];
+const SURGE = 0.82;
 
 const TRAITS = {
   physical: {},
@@ -55,20 +67,21 @@ export class Dual extends Minigame {
     this.keysOf = [core.element, OPPOSITES[core.element] ?? "light"];
     this.pair = [this.element, ELEMENTS[this.keysOf[1]]];
     this.clock = 0;
-    this.lead = (1.5 + step.ins * 0.13) * (accessible ? 1.7 : 1);
+    this.lead = (1.2 - this.level * 0.05 + step.ins * 0.08) * (accessible ? 1.7 : 1);
     const wide = accessible ? 2 : 1;
     this.windows = {
-      perfect: (0.045 + step.dex * 0.01) * wide,
-      good: (0.09 + step.dex * 0.013) * wide,
-      late: (0.135 + step.dex * 0.012) * wide
+      perfect: (accessible ? 0.045 : 0.032 + step.dex * 0.003 - this.level * 0.0015) * wide,
+      good: (accessible ? 0.09 : 0.066 + step.dex * 0.006) * wide,
+      late: (accessible ? 0.135 : 0.1 + step.dex * 0.006) * wide
     };
     this.grip = 0.1 + step.wlp * 0.05 + (accessible ? 0.25 : 0);
     // VIG: erros que ainda contam metade
     this.guard = step.mig;
-    this.tempo = 114 * (this.trait.tempo ?? 1) * (accessible ? 0.72 : 1);
+    this.tempo = (accessible ? 82 : 142 + this.level * 11) * (this.trait.tempo ?? 1);
     this.values = [];
     this.strays = 0;
     this.combo = 0;
+    this.best = 0;
     this.shown = 0;
     this.press = [0, 0];
     this.held = [false, false];
@@ -83,13 +96,19 @@ export class Dual extends Minigame {
     const notes = [];
     const beat = 30 / this.tempo;
     let at = this.lead + 0.3;
-    PLAN.forEach((level, bar) => {
+    const plan = PLANS[this.level];
+    const surges = this.#surgesOf(plan.length);
+    this.beats = [];
+    this.surges = [];
+    plan.forEach((level, bar) => {
       const pool = this.trait.long && level === "steady" ? ["l--.R.R.", "r---L.L."] : BARS[level];
       let line = pool[Math.floor(this.random() * pool.length)];
       if (this.random() < 0.5) line = line.replace(/[LRlr]/g, side => ({ L: "R", R: "L", l: "r", r: "l" })[side]);
       // fogo acelera aos poucos
-      const step = beat * (1 - (this.trait.rush ?? 0) * (bar / PLAN.length));
+      const step = beat * (1 - (this.trait.rush ?? 0) * (bar / plan.length)) * (surges.has(bar) ? SURGE : 1);
+      if (surges.has(bar)) this.surges.push(at - 2 * beat);
       for (let i = 0; i < line.length; i++, at += step) {
+        if (i % 2 === 0) this.beats.push(at);
         const sign = line[i];
         if (sign === "." || sign === "-") continue;
         const long = sign === sign.toLowerCase() || line[i + 1] === "-" ? line.slice(i + 1).match(/^-*/)[0].length * step : 0;
@@ -99,6 +118,12 @@ export class Dual extends Minigame {
     notes.push({ due: at, lane: 0, length: 0, value: null }, { due: at, lane: 1, length: 0, value: null });
     this.#season(notes);
     return notes.sort((a, b) => a.due - b.due);
+  }
+
+  #surgesOf(bars) {
+    const out = new Set();
+    if (!this.accessible) while (out.size < SURGES[this.level]) out.add(2 + Math.floor(this.random() * (bars - 2)));
+    return out;
   }
 
   #season(notes) {
@@ -114,12 +139,12 @@ export class Dual extends Minigame {
       }
     };
     some(this.trait.doubles ?? 0, note => notes.push({ ...note, lane: 1 - note.lane }));
-    if (!this.accessible) some((this.trait.swaps ?? 0) + Math.round(unrest * 6), note => (note.swap = true));
+    if (!this.accessible) some((this.trait.swaps ?? 0) + 1 + this.level + Math.round(unrest * 6), note => (note.swap = true));
     // nota podre entra num tempo vago, não pode bater
-    for (let i = 0; i < (this.trait.rotten ?? 0); i++) {
+    for (let i = 0; i < (this.trait.rotten ?? 0) + (this.accessible ? 0 : 1 + this.level); i++) {
       const k = 3 + Math.floor(this.random() * (notes.length - 6));
       const [a, b] = notes.toSorted((x, y) => x.due - y.due).slice(k, k + 2);
-      if (b.due - a.due > 0.42 && !a.length)
+      if (b.due - a.due > 0.3 && !a.length)
         notes.push({ due: (a.due + b.due) / 2, lane: Math.floor(this.random() * 2), length: 0, value: null, rotten: true });
     }
   }
@@ -131,6 +156,7 @@ export class Dual extends Minigame {
       this.flames[lane] = Math.max(0, this.flames[lane] - dt * 2.6);
     }
     for (const note of this.notes) this.#age(note);
+    if (this.clock > this.surges[0]) this.#surge();
     this.shown += (this.#charge - this.shown) * Math.min(1, dt * 6);
     if (this.clock > this.end + 0.45) this.finish(this.score());
   }
@@ -146,6 +172,13 @@ export class Dual extends Minigame {
     else if (!this.held[note.lane]) this.#settle(note, 1 - left / note.length);
     else if (Math.random() < 0.35)
       this.burst(MID + this.#side(note.lane) * LANE.center, LINE, { color: this.pair[note.lane].color, count: 1, speed: 160, life: 0.4 });
+  }
+
+  #surge() {
+    this.surges.shift();
+    this.sound?.play("warn");
+    for (const lane of [0, 1])
+      this.pulses.add("ring", MID + this.#side(lane) * LANE.center, LINE, { r: 120, color: this.palette.danger, width: 6, life: 0.6 });
   }
 
   #settle(note, kept) {
@@ -178,6 +211,7 @@ export class Dual extends Minigame {
     }
     const perfect = grade === "perfect";
     this.combo++;
+    this.best = Math.max(this.best, this.combo);
     note.sustain = note.length > 0;
     note.done = !note.sustain;
     this.flames[note.lane] = perfect ? 1 : 0.6;
@@ -204,7 +238,8 @@ export class Dual extends Minigame {
 
   score() {
     const cost = this.accessible ? 0 : Math.min(14, Math.max(0, this.strays - 1) * 1.5);
-    return clamp(this.#charge * 100 - cost, 0, 100);
+    const streak = this.accessible ? this.#charge : this.best / this.total;
+    return clamp(this.#charge * (100 - STREAK) + streak * STREAK - cost, 0, 100);
   }
 
   #strike(lane) {
@@ -362,10 +397,10 @@ export class Dual extends Minigame {
   }
 
   #drawBeats(ctx, ink) {
-    const gap = 60 / this.tempo;
     ctx.lineWidth = 1.4;
-    for (let k = Math.ceil(this.clock / gap); k * gap < this.clock + this.lead; k++) {
-      const z = 1 - (k * gap - this.clock) / this.lead;
+    for (const beat of this.beats) {
+      if (beat < this.clock || beat > this.clock + this.lead) continue;
+      const z = 1 - (beat - this.clock) / this.lead;
       for (const lane of [0, 1]) {
         const side = this.#side(lane);
         const [a, b] = [this.#project(side * (LANE.center - LANE.half + 4), z), this.#project(side * (LANE.center + LANE.half - 4), z)];

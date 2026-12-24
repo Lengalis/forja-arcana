@@ -2,7 +2,7 @@ import { SPECIES } from "../constants.js";
 import { html, t } from "../util.js";
 import { coreLine, elementName, gem, heading, percent } from "../ui.js";
 import * as rules from "../rules/index.js";
-import { actionBar, coreTray, noCores } from "./parts.js";
+import { actionBar, challengeOf, coreTray, noCores } from "./parts.js";
 import * as run from "./run.js";
 
 const stackOf = item => item.system.quantity?.value ?? 1;
@@ -94,13 +94,14 @@ export default {
       const { a, params } = resolve(app, app.actor);
       return run.forge(app, {
         core: a.core,
+        level: challengeOf(a.core),
         title: t("FUF.Fuse.playing", { a: params.a.name, b: params.b.name }),
         commit: commit(app, params)
       });
     },
     train: (target, app) => {
       const { a } = resolve(app, app.actor);
-      return run.train(app, { core: a.core, title: a.item.name });
+      return run.train(app, { core: a.core, level: challengeOf(a.core), title: a.item.name });
     },
     direct: (target, app) => {
       const { params } = resolve(app, app.actor);

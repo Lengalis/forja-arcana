@@ -2,7 +2,7 @@
   "id": "fu-forja",
   "title": "Fabula Ultima - Forja Arcana",
   "description": "Encantamentos, itens mágicos e núcleos de monstros para Fabula Ultima, com minigames de forja. Os efeitos entram na ficha como efeitos e gatilhos do próprio sistema, e a interface acompanha o tema em uso.",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "authors": [{ "name": "Leng", "url": "https://github.com/Lengalis" }],
   "compatibility": { "minimum": "13", "verified": "13.351" },
   "esmodules": ["scripts/main.js"],

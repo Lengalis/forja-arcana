@@ -15,13 +15,14 @@ export class Minigame {
   static icon = "fa-solid fa-hammer";
   static turnBased = false;
 
-  // stats: tamanho dos dados (6 a 12)
+  // stats: tamanho dos dados (6 a 12), level: dificuldade de 0 a 4
   // onState: no máximo 10x por segundo
   constructor({
     core,
     element,
     stats,
     palette,
+    level = 0,
     seed = (Math.random() * 2 ** 32) >>> 0,
     accessible = false,
     reducedMotion = false,
@@ -31,6 +32,7 @@ export class Minigame {
     Object.assign(this, { core, element, palette, seed, accessible, reducedMotion, sound, onState });
     this.random = seeded(seed);
     this.stats = stats;
+    this.level = accessible ? 0 : level;
     // degraus acima do d6 (0 a 3)
     this.step = Object.fromEntries(Object.entries(stats).map(([key, die]) => [key, clamp((die - 6) / 2, 0, 3)]));
     this.time = 0;

@@ -48,24 +48,31 @@ const HANDS = {
   poison: ["wave", "wave", "hook", "straight"]
 };
 const EXTRA_STEPS = 2;
+// brisk: segundos por lance com nota de tempo cheia, slack: em quantas vezes isso ela zera.
+// Em limit segundos o núcleo pousa onde estiver.
+const CLOCK = { brisk: 1.85, slack: 3, limit: [38, 36, 34, 32, 30] };
+const PAY = { arrive: 40, precision: 28, time: 32, step: 8 };
+// fendas que mudam de lugar a cada lance
+const WALKERS = [1, 2, 2, 3, 4];
+const STRIDE = 34;
 
 export class Chart extends Minigame {
   static id = "chart";
   static attribute = "ins";
   static icon = "fa-solid fa-compass-drafting";
-  static turnBased = true;
 
   setup() {
     const { step, core, accessible } = this;
     this.unrest = core.instability * (1 - step.wlp * 0.18);
     this.grinds = step.dex >= 2 ? [1, 0.75, 0.5] : [1, 0.5];
-    this.heart = 9 + step.wlp * 1.2 + (accessible ? 7 : 0);
-    this.rim = 44 + step.wlp * 3 + (accessible ? 16 : 0);
+    this.heart = (accessible ? 16 : 9 - this.level * 0.5) + step.wlp * 0.8;
+    this.rim = (accessible ? 60 : 38 - this.level * 1.5) + step.wlp * 2;
     this.lives = 2 + Math.ceil(step.mig / 2) + (accessible ? 1 : 0);
     this.scar = 10 - step.mig * 1.5;
     this.swell = this.unrest * 7;
     this.clock = 0;
     this.moves = 0;
+    this.landedAt = -9;
     this.wounds = 0;
     this.choice = null;
     this.hover = null;
@@ -75,6 +82,8 @@ export class Chart extends Minigame {
     this.pulses = new Pulses();
     this.#chart();
     this.limit = this.par + EXTRA_STEPS + (this.accessible ? 2 : 0);
+    this.left = accessible ? Infinity : CLOCK.limit[this.level] + step.ins * 1.2;
+    this.brisk = CLOCK.brisk * this.par + step.ins * 0.4;
   }
 
   // a rota sorteada já é uma solução
@@ -130,6 +139,13 @@ export class Chart extends Minigame {
     return p.x >= MAP.left && p.x <= MAP.right && p.y >= MAP.top && p.y <= MAP.bottom;
   }
 
+  // onde a fenda está no lance turn
+  #spot(rift, turn) {
+    if (!rift.walk) return rift;
+    const step = Math.max(0, turn) % 2;
+    return point(rift.x + rift.walk.x * step, rift.y + rift.walk.y * step);
+  }
+
   #radius(rift, turn) {
     return rift.r + this.swell * turn;
   }
@@ -137,8 +153,9 @@ export class Chart extends Minigame {
   simulate(from, option, turn) {
     const points = this.path(from, option);
     if (!points.every(p => this.#inside(p))) return { points, end: from, hit: "edge" };
+    const rifts = this.rifts.map(rift => ({ ...this.#spot(rift, turn), r: this.#radius(rift, turn) }));
     for (let i = 1; i < points.length; i++) {
-      if (this.rifts.some(rift => toSegment(rift, points[i - 1], points[i]).d < this.#radius(rift, turn)))
+      if (rifts.some(rift => toSegment(rift, points[i - 1], points[i]).d < rift.r))
         return { points: points.slice(0, i + 1), end: from, hit: "rift" };
       if (this.vortex && distance(points[i], this.vortex.from) < VORTEX)
         return { points: points.slice(0, i + 1), end: this.vortex.to, hit: "vortex" };
@@ -179,7 +196,7 @@ export class Chart extends Minigame {
   }
 
   #route() {
-    const length = 4 + (this.random() < 0.4 ? 1 : 0);
+    const length = 4 + (this.random() < (this.accessible ? 0.4 : 0.3 + this.level * 0.15) ? 1 : 0);
     const moves = [];
     const trail = [];
     let at = this.start;
@@ -209,7 +226,8 @@ export class Chart extends Minigame {
         at = points.at(-1);
       }
     }
-    const count = 4 + Math.round(this.unrest * 6) + (this.core.element === "earth" ? 1 : 0);
+    const count = 4 + (this.accessible ? 0 : 1 + Math.ceil(this.level / 2)) + Math.round(this.unrest * 6) + (this.core.element === "earth" ? 1 : 0);
+    const walkers = this.accessible ? 0 : WALKERS[this.level];
     for (let tries = 0; tries < 240 && this.rifts.length < count; tries++) {
       const seedling =
         this.random() < 0.6
@@ -221,6 +239,11 @@ export class Chart extends Minigame {
         r: 20 + this.random() * 15,
         seed: this.random() * 99
       };
+      if (this.rifts.length < walkers) {
+        const way = this.random() * TAU;
+        rift.walk = point(Math.cos(way) * STRIDE, Math.sin(way) * STRIDE);
+        if (!this.#inside(this.#spot(rift, 1))) continue;
+      }
       if (this.#inside(rift) && rift.y - rift.r > MAP.top - 8 && rift.y + rift.r < MAP.bottom + 8 && this.#clear(rift, trail))
         this.rifts.push(rift);
     }
@@ -228,18 +251,25 @@ export class Chart extends Minigame {
 
   #clear(rift, trail) {
     const room = this.#radius(rift, trail.length) + 7;
-    const free = trail.every(points => points.every((p, i) => !i || toSegment(rift, points[i - 1], p).d > room));
+    const free = trail.every((points, turn) => {
+      const spot = this.#spot(rift, turn);
+      return points.every((p, i) => !i || toSegment(spot, points[i - 1], p).d > room);
+    });
+    const spots = rift.walk ? [rift, this.#spot(rift, 1)] : [rift];
     return (
       free &&
-      distance(rift, this.start) > rift.r + 46 &&
-      distance(rift, this.goal) > this.rim + rift.r - 4 &&
-      this.rifts.every(other => distance(other, rift) > other.r + rift.r + 14)
+      spots.every(
+        spot =>
+          distance(spot, this.start) > rift.r + 46 &&
+          distance(spot, this.goal) > this.rim + rift.r - 4 &&
+          this.rifts.every(other => [0, 1].every(turn => distance(this.#spot(other, turn), spot) > other.r + rift.r + 10))
+      )
     );
   }
 
   // a saída fica a um lance do alvo
   #openVortex() {
-    const free = (p, pad) => this.#inside(p) && this.rifts.every(rift => distance(rift, p) > this.#radius(rift, 4) + pad);
+    const free = (p, pad) => this.#inside(p) && this.rifts.every(rift => [0, 1].every(turn => distance(this.#spot(rift, turn), p) > this.#radius(rift, 4) + pad));
     const route = this.#trailOf(this.route);
     for (let tries = 0; tries < 80; tries++) {
       const option = this.options[Math.floor(this.random() * this.options.length)];
@@ -271,6 +301,11 @@ export class Chart extends Minigame {
 
   update(dt) {
     this.clock += dt;
+    const before = this.left;
+    this.left -= dt;
+    if (before > 6 && this.left <= 6) this.sound?.play("warn");
+    // acabou o tempo: pousa onde estiver, mas o lance que já saiu termina
+    if (this.left <= 0 && !this.flight) return this.#settle();
     if (!this.flight) return;
     this.flight.k += dt / this.flight.seconds;
     if (this.flight.k >= 1) this.#land();
@@ -300,6 +335,7 @@ export class Chart extends Minigame {
     this.flight = null;
     this.seen.clear();
     this.moves++;
+    this.landedAt = this.clock;
     if (hit === "rift" && this.forgive()) {
       // com escudo atravessa a fenda
       const whole = this.path(this.at, this.choice);
@@ -358,7 +394,9 @@ export class Chart extends Minigame {
     const off = distance(this.at, this.goal);
     if (off > this.rim) return 34 * clamp(1 - (off - this.rim) / (distance(this.start, this.goal) - this.rim), 0, 1);
     const precision = 1 - clamp((off - this.heart) / (this.rim - this.heart), 0, 1);
-    return clamp(50 + 50 * precision - Math.max(0, this.moves - this.par) * 8 - this.wounds * this.scar, 40, 100);
+    const haste = this.accessible ? 1 : clamp((CLOCK.slack - this.clock / this.brisk) / (CLOCK.slack - 1), 0, 1);
+    const extra = Math.max(0, this.moves - this.par) * PAY.step + this.wounds * this.scar;
+    return clamp(PAY.arrive + PAY.precision * precision + PAY.time * haste - extra, 40, 100);
   }
 
   // longe do alvo só encerra se não tiver mais lance possível
@@ -448,6 +486,7 @@ export class Chart extends Minigame {
   status() {
     return {
       progress: clamp(1 - distance(this.at, this.goal) / distance(this.start, this.goal), 0, 1),
+      ...(this.accessible ? {} : { timeLeft: Math.max(0, this.left) }),
       label: t("FUF.Game.chart.steps", { value: this.moves, par: this.par })
     };
   }
@@ -590,12 +629,40 @@ export class Chart extends Minigame {
     }
   }
 
+  // mostra pra onde a fenda vai no próximo lance
+  #drawStride(ctx, at, next, r, ink) {
+    ctx.save();
+    ctx.strokeStyle = fade(ink.light ? "#c2280e" : "#ff6a48", 0.55);
+    ctx.lineWidth = 1.4;
+    ctx.setLineDash([2, 6]);
+    disc(ctx, next.x, next.y, r);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    const angle = Math.atan2(next.y - at.y, next.x - at.x);
+    ctx.translate((at.x + next.x) / 2 + Math.cos(angle) * r * 0.9, (at.y + next.y) / 2 + Math.sin(angle) * r * 0.9);
+    ctx.rotate(angle);
+    ctx.fillStyle = ctx.strokeStyle;
+    ctx.beginPath();
+    for (const [x, y] of [
+      [7, 0],
+      [-3, -5],
+      [-3, 5]
+    ])
+      ctx.lineTo(x, y);
+    ctx.fill();
+    ctx.restore();
+  }
+
   // o aro pontilhado é o raio real de colisão
   #drawRift(ctx, rift, ink) {
     const r = this.#radius(rift, this.moves);
-    shine(ctx, this, rift.x, rift.y, r * 1.7, "#ff3a20", 0.5 + Math.sin(this.clock * 3 + rift.seed) * 0.12);
+    const slide = this.reducedMotion ? 1 : easeInOut((this.clock - this.landedAt) * 3);
+    const [old, now] = [this.#spot(rift, this.moves - 1), this.#spot(rift, this.moves)];
+    const at = point(old.x + (now.x - old.x) * slide, old.y + (now.y - old.y) * slide);
+    if (rift.walk) this.#drawStride(ctx, at, this.#spot(rift, this.moves + 1), this.#radius(rift, this.moves + 1), ink);
+    shine(ctx, this, at.x, at.y, r * 1.7, "#ff3a20", 0.5 + Math.sin(this.clock * 3 + rift.seed) * 0.12);
     ctx.save();
-    ctx.translate(rift.x, rift.y);
+    ctx.translate(at.x, at.y);
     ctx.lineJoin = "round";
     ctx.beginPath();
     for (let i = 0; i < 16; i++) {
@@ -694,7 +761,7 @@ export class Chart extends Minigame {
     ctx.save();
     ctx.globalAlpha = option.grind === 1 ? 0.5 : 0.75;
     ctx.fillStyle = ctx.strokeStyle = hit === "rift" ? this.palette.danger : this.palette.text;
-    if (option.grind === 1) {
+    if (option.grind === 1 && this.accessible) {
       ctx.lineWidth = 1.3;
       ctx.setLineDash([2, 6]);
       trace(ctx, points);
@@ -708,10 +775,10 @@ export class Chart extends Minigame {
   }
 
   #drawForesight(ctx, chosen, ink) {
-    if (this.step.ins < 1 && !this.accessible) return;
+    if (this.step.ins < 2 && !this.accessible) return;
     ctx.fillStyle = fade(ink.gold, 0.8);
     for (const option of this.options) {
-      if (option.grind < 1 && this.step.ins < 2 && !this.accessible) continue;
+      if (option.grind < 1 && this.step.ins < 3 && !this.accessible) continue;
       const { end, hit } = this.#foresee(chosen, option);
       if (hit === "edge" || hit === "rift") continue;
       disc(ctx, end.x, end.y, 2.6);

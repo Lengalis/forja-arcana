@@ -1,6 +1,6 @@
-import { ELEMENTS, SPECIES, gradeOf } from "../constants.js";
+import { CHALLENGES, ELEMENTS, SPECIES, gradeOf } from "../constants.js";
 import { html, t } from "../util.js";
-import { button, elementName, gem, heading } from "../ui.js";
+import { button, elementName, gem, heading, select } from "../ui.js";
 import * as rules from "../rules/index.js";
 import { GAMES } from "../games/index.js";
 
@@ -73,8 +73,12 @@ const pages = {
       )}</tbody></table></div>`;
   },
 
-  games: () =>
-    html`<p class="fuf-lead">${t("FUF.Grimoire.gamesIntro")}</p><ul class="fuf-book is-games">${Object.entries(GAMES).map(([id, Game]) => {
+  games: app =>
+    html`<p class="fuf-lead">${t("FUF.Grimoire.gamesIntro")}</p><label class="fuf-practice"><span>${t("FUF.Challenge.label")}</span>${select(
+      { field: "practice" },
+      Array.from({ length: CHALLENGES }, (_, level) => ({ value: String(level), label: t(`FUF.Challenge.${level}`) })),
+      app.state.practice ?? "0"
+    )}</label><ul class="fuf-book is-games">${Object.entries(GAMES).map(([id, Game]) => {
       const species = Object.values(SPECIES)
         .filter(s => s.game === id)
         .map(s => t(s.label))
@@ -98,9 +102,11 @@ export default {
         ([id, icon]) =>
           html`<button type="button" role="tab" class="fuf-row${id === section ? " is-on" : ""}" aria-selected="${String(id === section)}" data-action="section" data-section="${id}"><i class="${icon}" inert></i><span class="fuf-row-text"><span class="fuf-row-name">${t(`FUF.Grimoire.${id}`)}</span></span></button>`
       )}</div>`,
-      center: html`<article class="fuf-page"><h2>${t(`FUF.Grimoire.${section}`)}</h2>${pages[section]()}</article>`
+      center: html`<article class="fuf-page"><h2>${t(`FUF.Grimoire.${section}`)}</h2>${pages[section](app)}</article>`
     };
   },
+
+  onChange: (el, app) => el.dataset.field === "practice" && app.set({ practice: el.value }),
 
   actions: {
     section: (target, app) => app.set({ section: target.dataset.section }),
@@ -110,7 +116,7 @@ export default {
     },
     practice: async (target, app) => {
       const core = sample(["fire", "ice", "bolt", "dark"][Math.floor(Math.random() * 4)]);
-      const result = await app.once(() => app.play({ game: target.dataset.game, core, title: "", training: true }));
+      const result = await app.once(() => app.play({ game: target.dataset.game, core, level: Number(app.state.practice ?? 0), title: "", training: true }));
       await (result ? app.showResult({ training: true, score: result.score, grade: gradeOf(result.score), note: "" }) : app.render());
     }
   }

@@ -13,6 +13,7 @@
   --fuf-danger: #ff9d85;
   --fuf-ok: #8fd3b0;
   --fuf-info: #93c4f0;
+  --fuf-epic: #cfa9f2;
   --fuf-hover: #456354;
   --fuf-strong: #fff;
   --fuf-head-a: #23574b;
@@ -35,6 +36,10 @@
   &.tone-info,
   & .tone-info {
     --tone: var(--fuf-info);
+  }
+  &.tone-epic,
+  & .tone-epic {
+    --tone: var(--fuf-epic);
   }
   &.tone-ok,
   & .tone-ok {
@@ -942,6 +947,47 @@
   }
   & .is-reached {
     background: var(--fuf-wash);
+  }
+  & .is-locked :is(th, td) {
+    color: var(--fuf-soft);
+    & i {
+      margin-right: 4px;
+      font-size: 0.75em;
+    }
+  }
+}
+
+/* dificuldade da partida */
+:is(.fuf-practice, #fuf-x) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-size: 0.875rem;
+  color: var(--fuf-soft);
+  & select {
+    width: 180px;
+  }
+}
+:is(.fuf-challenge, #fuf-x) {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.875rem;
+  color: var(--fuf-soft);
+  white-space: nowrap;
+  & b {
+    font-weight: 600;
+    color: var(--fuf-text);
+  }
+  & .fuf-flames {
+    display: inline-flex;
+    gap: 2px;
+    font-size: 0.75rem;
+    color: var(--fuf-empty);
+    & .is-lit {
+      color: var(--fuf-bright);
+    }
   }
 }
 

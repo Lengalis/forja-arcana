@@ -11,6 +11,7 @@ import {
   offerList,
   ladder,
   actionBar,
+  challengeOf,
   effectLines,
   money,
   triggersOff
@@ -71,6 +72,8 @@ function links(forge) {
   return names.map(([icon, name]) => html` <span class="fuf-awake tone-gold"><i class="${icon}" inert></i>${name}</span>`);
 }
 
+const levelOf = ({ chosen, forge, quality }) => challengeOf(chosen.core, forge.sockets.some(Boolean), quality?.trigger);
+
 export default {
   id: "enchant",
   icon: "fa-solid fa-gem",
@@ -108,7 +111,7 @@ export default {
     const cost = quality ? rules.costOf("enchant", params) : null;
     return {
       left,
-      center: html`${center}${quality ? ladder(quality.ranks, { fail: t(chosen.core.tier > 1 ? "FUF.Enchant.failCrack" : "FUF.Enchant.failShatter", { tier: chosen.core.tier - 1 }) }) : ""}${quality?.trigger ? triggersOff() : ""}`,
+      center: html`${center}${quality ? ladder(quality.ranks, { fail: t(chosen.core.tier > 1 ? "FUF.Enchant.failCrack" : "FUF.Enchant.failShatter", { tier: chosen.core.tier - 1 }), actor }) : ""}${quality?.trigger ? triggersOff() : ""}`,
       right: html`${coreTray(r.cores, new Map([[chosen.item.id, ""]]))}${offers.length ? offerList(offers, quality) : empty("fa-solid fa-ban", t("FUF.Empty.offers.title"), t("FUF.Empty.offers.text"))}`,
       bar: actionBar({
         actor,
@@ -116,6 +119,7 @@ export default {
         check,
         note: t("FUF.Enchant.note"),
         core: chosen.core,
+        level: levelOf(r),
         direct: true,
         primary: { action: "enchant", icon: "fa-solid fa-hammer", label: t("FUF.Enchant.action") }
       })
@@ -146,6 +150,7 @@ export default {
       const r = resolve(app, actor);
       return run.forge(app, {
         core: r.chosen.core,
+        level: levelOf(r),
         title: t("FUF.Enchant.playing", { item: r.item.name, quality: r.quality.name }),
         ranks: r.quality.ranks,
         view: { slot: r.slot },
@@ -153,8 +158,8 @@ export default {
       });
     },
     train: (target, app) => {
-      const { chosen, quality, item } = resolve(app, app.actor);
-      return run.train(app, { core: chosen.core, title: item.name, ranks: quality?.ranks, view: { item } });
+      const r = resolve(app, app.actor);
+      return run.train(app, { core: r.chosen.core, level: levelOf(r), title: r.item.name, ranks: r.quality?.ranks, view: { item: r.item } });
     },
     direct: (target, app) => {
       const r = resolve(app, app.actor);

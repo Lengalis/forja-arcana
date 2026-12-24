@@ -14,7 +14,7 @@ const COUNT = 14;
 const RADIUS = 27;
 const SOUL = 6;
 const KEY_SPEED = 430;
-const WORTH = { perfect: 1, good: 0.72, late: 0.4, miss: 0 };
+const WORTH = { perfect: 1, good: 0.62, late: 0.3, miss: 0 };
 
 const TRAITS = {
   physical: {},
@@ -42,13 +42,13 @@ export class Orbit extends Minigame {
     const { step, core, accessible } = this;
     this.trait = TRAITS[core.element] ?? TRAITS.physical;
     this.clock = 0;
-    this.beat = 0.84 * (this.trait.beat ?? 1) * (accessible ? 1.55 : 1);
+    this.beat = (accessible ? 1.3 : 0.78 - this.level * 0.025) * (this.trait.beat ?? 1);
     this.lead = (1.05 + step.ins * 0.09) * (accessible ? 1.7 : 1);
     const wide = accessible ? 1.9 : 1;
     this.windows = {
-      perfect: (0.05 + step.dex * 0.012) * wide,
-      good: (0.105 + step.dex * 0.014) * wide,
-      late: (0.18 + step.dex * 0.012) * wide
+      perfect: (accessible ? 0.05 : 0.034 + step.dex * 0.004 - this.level * 0.001) * wide,
+      good: (accessible ? 0.105 : 0.085 + step.dex * 0.008) * wide,
+      late: (accessible ? 0.18 : 0.15 + step.dex * 0.008) * wide
     };
     this.reach = RADIUS + (accessible ? 22 : 7);
     this.mercy = 0.9 + step.mig * 0.22;
@@ -94,10 +94,10 @@ export class Orbit extends Minigame {
     const sparks = [];
     this.orbs.forEach((orb, i) => {
       const next = this.orbs[i + 1];
-      if (i < 1 || !next || this.random() > 0.55 + unrest) return;
+      if (i < 1 || !next || this.random() > 0.58 + this.level * 0.08 + unrest) return;
       const aim = point((orb.x + next.x) / 2, (orb.y + next.y) / 2);
       const angle = this.random() * TAU;
-      const speed = (205 + unrest * 160) * (this.trait.sparkSpeed ?? 1) * (1 - this.step.wlp * 0.05);
+      const speed = (210 + this.level * 14 + unrest * 160) * (this.trait.sparkSpeed ?? 1) * (1 - this.step.wlp * 0.05);
       const travel = 330;
       const meet = orb.due + (next.due - orb.due) * 0.5;
       sparks.push({

@@ -35,7 +35,11 @@ const TRAITS = {
   poison: { alarms: 1, alarmCost: 1.5 }
 };
 const LEAKS = 3;
-const PAY = { arrive: 62, stars: 24, early: 14, leak: 12, alarm: 12 };
+const PAY = { arrive: 46, stars: 24, early: 30, leak: 12, alarm: 12 };
+// curto: a peça avisa, trava por um tempo e volta
+const SHORT = { every: [6, 5, 4.2, 3.6, 3], warn: 1.1, hold: [2, 2.3, 2.6, 2.9, 3.2] };
+const GUSTS = [8, 6.5, 5.4, 4.6, 3.8];
+const FROZEN = [1, 2, 3, 4, 5];
 
 export class Circuit extends Minigame {
   static id = "circuit";
@@ -47,8 +51,8 @@ export class Circuit extends Minigame {
     this.trait = TRAITS[core.element] ?? TRAITS.physical;
     this.unrest = core.instability * (1 - step.wlp * 0.18);
     this.clock = 0;
-    this.speed = 0.47 * (this.trait.speed ?? 1) * (1 - step.wlp * 0.07) * (accessible ? 0.7 : 1);
-    this.grace = 6.4 + step.mig + (this.trait.grace ?? 0);
+    this.speed = (accessible ? 0.47 : 0.62 + this.level * 0.06) * (this.trait.speed ?? 1) * (1 - step.wlp * 0.07) * (accessible ? 0.7 : 1);
+    this.grace = (accessible ? 6.4 : 8 - this.level * 0.6) + step.mig * 0.6 + (this.trait.grace ?? 0);
     this.graceTotal = this.grace;
     this.leaks = 0;
     this.alarmsHit = 0;
@@ -59,8 +63,10 @@ export class Circuit extends Minigame {
     this.passed = [];
     this.hover = null;
     this.cursor = null;
-    this.gust = this.trait.gust ?? (this.unrest > 0.18 ? 8 - this.unrest * 6 : Infinity);
-    this.gustEvery = this.gust;
+    this.gustEvery = Math.min(this.trait.gust ?? Infinity, GUSTS[this.level] * (1 - this.unrest * 0.5));
+    this.gust = this.gustEvery;
+    this.short = null;
+    this.shortIn = SHORT.every[this.level];
     this.pulses = new Pulses();
     this.#build();
     this.#trace();
@@ -68,11 +74,11 @@ export class Circuit extends Minigame {
 
   // passeio aleatório sem repetir casa, sorteia até servir
   #walk() {
-    const least = this.trait.length ?? 9;
+    const least = (this.trait.length ?? 9) + (this.accessible ? 0 : 1 + Math.ceil(this.level / 2));
     for (;;) {
       const cells = [{ q: -3, r: 0 }];
       const seen = new Set([keyOf(-3, 0)]);
-      while (cells.length <= 13) {
+      while (cells.length <= least + 3) {
         const { q, r } = cells.at(-1);
         if (q === 3 && r === 0) break;
         const ways = SIDES.map(([dq, dr]) => ({ q: q + dq, r: r + dr })).filter(
@@ -112,6 +118,8 @@ export class Circuit extends Minigame {
           });
       }
     }
+    // cliques que faltam pra solução, a pressa é medida por eles
+    this.effort = 0;
     const solved = new Set();
     // AST: peças que já vêm certas
     while (solved.size < this.step.ins) solved.add(Math.floor(this.random() * this.solution.length));
@@ -125,6 +133,7 @@ export class Circuit extends Minigame {
       const states = cell.kind === 3 ? 3 : 6;
       const clicks = solved.has(i) ? 0 : Math.min(states - 1, 1 + Math.floor(this.random() * most));
       cell.turn = (cell.right - clicks + 6) % 6;
+      this.effort += clicks;
     });
     this.#furnish();
   }
@@ -145,7 +154,8 @@ export class Circuit extends Minigame {
     spare.slice(0, alarms).forEach(cell => (cell.alarm = true));
     spare.slice(alarms, alarms + blocks).forEach(cell => (cell.state = "blocked"));
     const plain = inner.filter(cell => !cell.star);
-    plain.slice(0, this.trait.frozen ?? 0).forEach(cell => (cell.frozen = true));
+    plain.slice(0, (this.trait.frozen ?? 0) + (this.accessible ? 0 : FROZEN[this.level])).forEach(cell => (cell.frozen = true));
+    this.effort += inner.filter(cell => cell.frozen).length;
     this.#shuffle([...inner, ...spare.slice(alarms + blocks)])
       .slice(0, this.trait.veiled ?? 0)
       .forEach(cell => (cell.veil = 1));
@@ -198,8 +208,8 @@ export class Circuit extends Minigame {
 
   #close() {
     this.closed = true;
-    const gone = this.passed.length / (this.passed.length + this.live.length + (this.pulse ? 1 : 0));
-    this.early = clamp(1 - gone / 0.6, 0, 1);
+    const brisk = 2.2 + this.effort * 0.23;
+    this.early = clamp(1 - (this.clock - brisk) / (brisk * 1.4), 0, 1);
     if (this.accessible) return;
     this.sound?.play("perfect", { combo: 4 });
     for (const { cell } of this.live) this.pulses.add("ring", cell.x, cell.y, { r: 34, color: inks(this).gold, width: 3 });
@@ -214,7 +224,7 @@ export class Circuit extends Minigame {
       if (this.accessible) return;
       this.grace -= dt;
       if (this.grace <= 0) this.#launch();
-      else this.#blow(dt);
+      else this.#disturb(dt);
       return;
     }
     if (this.wait > 0) {
@@ -222,7 +232,7 @@ export class Circuit extends Minigame {
       if (this.wait <= 0) this.#advance();
       return;
     }
-    if (!this.closed) this.#blow(dt);
+    if (!this.closed) this.#disturb(dt);
     const rush = 1 + this.passed.length * (this.trait.rush ?? 0);
     this.pulse.k += this.speed * rush * (this.closed ? 5.5 : 1) * dt;
     if (this.pulse.k >= 1) this.#advance();
@@ -316,6 +326,11 @@ export class Circuit extends Minigame {
     return clamp(PAY.arrive + PAY.stars * (this.stars / this.starCount) + PAY.early * (this.accessible ? 1 : this.early) - costs, 40, 100);
   }
 
+  #disturb(dt) {
+    this.#blow(dt);
+    this.#spark(dt);
+  }
+
   // peça que gira sozinha
   #blow(dt) {
     if (this.accessible) return;
@@ -325,9 +340,33 @@ export class Circuit extends Minigame {
       this.shaken = loose[Math.floor(this.random() * loose.length)];
     }
     if (this.gust > 0) return;
-    if (this.#free(this.shaken)) this.#spin(this.shaken, 1);
+    if (this.#free(this.shaken) && !this.#jammed(this.shaken)) this.#spin(this.shaken, 1);
     this.shaken = null;
     this.gust = this.gustEvery;
+  }
+
+  #spark(dt) {
+    if (this.accessible) return;
+    if (this.short && (this.short.left -= dt) <= 0) {
+      if (this.short.live) {
+        this.short = null;
+        this.shortIn = SHORT.every[this.level];
+      } else {
+        Object.assign(this.short, { live: true, left: SHORT.hold[this.level] });
+        this.sound?.play("warn");
+        this.burst(this.short.cell.x, this.short.cell.y, { color: "#ff5a3a", count: 12, speed: 150 });
+      }
+    }
+    if (this.short || (this.shortIn -= dt) > 0) return;
+    // de preferência no caminho que o jogador ainda precisa arrumar
+    const open = [...this.cells.values()].filter(cell => this.#free(cell) && cell !== this.hover);
+    const wanted = open.filter(cell => cell.path);
+    const pool = wanted.length && this.random() < 0.7 ? wanted : open;
+    if (pool.length) this.short = { cell: pool[Math.floor(this.random() * pool.length)], live: false, left: SHORT.warn };
+  }
+
+  #jammed(cell) {
+    return this.short?.live && this.short.cell === cell;
   }
 
   #free(cell) {
@@ -343,6 +382,10 @@ export class Circuit extends Minigame {
 
   #turn(cell, way = 1) {
     if (!this.#free(cell)) return;
+    if (this.#jammed(cell)) {
+      this.sound?.play("miss");
+      return this.hit({ freeze: 0, shake: 3 });
+    }
     if (this.shaken === cell) this.shaken = null;
     cell.seen = true;
     if (cell.frozen) {
@@ -448,6 +491,7 @@ export class Circuit extends Minigame {
     for (const cell of this.cells.values()) this.#drawMark(ctx, cell, ink);
     this.#drawEnds(ctx, ink);
     if (this.pulse && !this.done) this.#drawPulse(ctx, ink);
+    if (this.short) this.#drawShort(ctx);
     this.#drawHover(ctx, ink);
     this.pulses.draw(ctx);
     hint(ctx, this, 391);
@@ -724,6 +768,37 @@ export class Circuit extends Minigame {
     disc(ctx, head.x, head.y, 6);
     ctx.fillStyle = "#ffffff";
     ctx.fill();
+  }
+
+  #drawShort(ctx) {
+    const { cell, live, left } = this.short;
+    const { x, y } = cell;
+    const { danger } = this.palette;
+    const flicker = Math.floor(this.clock * 16);
+    shine(ctx, this, x, y, live ? 60 : 44, danger, live ? 0.85 : 0.4 + 0.3 * Math.sin(this.clock * 18));
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.strokeStyle = danger;
+    ctx.lineWidth = live ? 3 : 2;
+    if (!live) ctx.setLineDash([5, 6]);
+    polygon(ctx, x, y, SIZE - 5, 6);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    if (live) {
+      ctx.fillStyle = fade("#1a0508", 0.45);
+      ctx.fill();
+      ctx.strokeStyle = "#ffd2c0";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      for (let i = 0; i < 3; i++) {
+        const angle = (i / 3) * Math.PI + flicker * 0.7;
+        const reach = point(Math.cos(angle) * 28, Math.sin(angle) * 28);
+        jag(ctx, point(x - reach.x, y - reach.y), point(x + reach.x, y + reach.y), flicker + i, 7, 5);
+      }
+      ctx.stroke();
+      dial(ctx, x, y, SIZE - 14, left / SHORT.hold[this.level], danger, fade(this.palette.field, 0.6), 4);
+    }
+    ctx.restore();
   }
 
   #drawHover(ctx, ink) {

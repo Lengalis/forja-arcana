@@ -66,6 +66,7 @@ export function buildPalette(theme) {
     danger: tone("#a3281c", "#ff9d85"),
     ok: tone("#1f6b47", "#8fd3b0"),
     info: tone("#2a5a8c", "#93c4f0"),
+    epic: tone("#6a3a94", "#cfa9f2"),
     hover: readable(mix(raised, text, 0.14), [strong], 5.5, deep),
     strong,
     headA,

@@ -1,7 +1,7 @@
 import { html, raw, t } from "../util.js";
 import { button, confirm, gem, heading } from "../ui.js";
 import * as rules from "../rules/index.js";
-import { actionBar, disc, equipmentList, money, nameplate, noEquipment } from "./parts.js";
+import { actionBar, challengeOf, disc, equipmentList, money, nameplate, noEquipment } from "./parts.js";
 import { askRestore } from "./enchant.js";
 import * as run from "./run.js";
 
@@ -96,6 +96,7 @@ export default {
         check,
         cost: maxed ? null : rules.costOf("temper", params),
         core: maxed ? null : r.ember,
+        level: maxed ? null : challengeOf(r.ember, r.next === MAX_LEVEL),
         direct: !maxed,
         note: t(risky ? (protect ? "FUF.Temper.noteProtected" : "FUF.Temper.noteRisky") : "FUF.Temper.noteSafe", {
           level: forge.temper.level - 1
@@ -116,13 +117,14 @@ export default {
       const { params, ember, item, next } = resolve(app, app.actor);
       return run.forge(app, {
         core: ember,
+        level: challengeOf(ember, next === MAX_LEVEL),
         title: t("FUF.Temper.playing", { item: item.name, level: next }),
         commit: result => rules.temper({ ...params, result })
       });
     },
     train: (target, app) => {
-      const { ember, item } = resolve(app, app.actor);
-      return run.train(app, { core: ember, title: item.name, view: { item } });
+      const { ember, item, next } = resolve(app, app.actor);
+      return run.train(app, { core: ember, level: challengeOf(ember, next === MAX_LEVEL), title: item.name, view: { item } });
     },
     direct: (target, app) => {
       const { params } = resolve(app, app.actor);
@@ -144,6 +146,7 @@ export default {
       const seed = rules.readCore(core);
       return run.forge(app, {
         core: seed,
+        level: challengeOf(seed, true),
         title: t("FUF.Corrupt.playing", { item: item.name }),
         commit: result => rules.corrupt({ ...params, result })
       });

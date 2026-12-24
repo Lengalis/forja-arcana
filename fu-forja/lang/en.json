@@ -2,9 +2,10 @@
   "FUF": {
     "Grade": {
       "fail": "Failure",
-      "normal": "Normal",
-      "great": "Great",
-      "masterwork": "Masterwork",
+      "normal": "Common",
+      "great": "Uncommon",
+      "rare": "Rare",
+      "masterwork": "Very Rare",
       "mythic": "Mythic"
     },
     "Tier": {
@@ -663,7 +664,8 @@
         "sealed": "Item sealed: it no longer accepts changes.",
         "slotFree": "The socket is free.",
         "returned": "{core} is back in the bag.",
-        "restored": "Enchantments, temper and price undone. What was changed by hand stayed."
+        "restored": "Enchantments, temper and price undone. What was changed by hand stayed.",
+        "locked": "The score was worth {earned}, unlocked at level {level}. For now it comes out {given}."
       },
       "Rite": {
         "keraunos": {
@@ -818,7 +820,8 @@
     },
     "Ladder": {
       "caption": "What each grade gives",
-      "below": "up to {max}"
+      "below": "up to {max}",
+      "level": "level {level}"
     },
     "Choice": {
       "label": "Minigame",
@@ -908,7 +911,7 @@
       "needTwo": "Choose two cores.",
       "child": "{element} hybrid",
       "tier": "Tier",
-      "tierRise": "T{tier}, or T{next} with a Masterwork",
+      "tierRise": "T{tier}, or T{next} with a Very Rare",
       "species": "Species",
       "about": "around {value}",
       "accident": "Two matching cores: {chance} chance of an Accident. Element and species become random, and the tier rises by 1.",
@@ -1228,6 +1231,15 @@
       "sound": {
         "name": "Forge sounds",
         "hint": "The volume follows Foundry's Interface control."
+      },
+      "qualityLock": {
+        "name": "Quality lock by level",
+        "hint": "Up to level 10 only Common. Uncommon at 11, Rare at 21, Very Rare at 31 and Mythic at 41."
+      },
+      "challenge": {
+        "name": "Minigame difficulty",
+        "hint": "Automatic, it rises with the enchantment's complexity. Or keep it always the same.",
+        "auto": "Automatic"
       }
     },
     "Restore": {
@@ -1235,6 +1247,15 @@
       "hint": "Takes off enchantments and temper. The cores return to the pack.",
       "confirm": "{item} goes back to what it was before the forge. The cores return to the pack; the Resonance stays.",
       "yes": "Undo everything"
+    },
+    "Challenge": {
+      "label": "Difficulty",
+      "hint": "Rises with the core's tier, an already enchanted item and triggered effects. Higher means faster, with more obstacles.",
+      "0": "Ember",
+      "1": "Flame",
+      "2": "Furnace",
+      "3": "Inferno",
+      "4": "Abyss"
     },
     "Game": {
       "combo": "Streak ×{count}",
@@ -1289,7 +1310,7 @@
       },
       "matrix": {
         "name": "Alchemic Matrix",
-        "how": "Cover the whole shape and put matching colors side by side: the core's color counts double. Marked cells ask for a color. No clock.",
+        "how": "Cover the whole shape and put matching colors side by side: the core's color counts double. Marked cells ask for a color. Each game draws one extra rule.",
         "keys": "Drag the pieces; right-click or R rotates. On the keyboard: arrows move, Q E switch pieces, Space places, F finishes",
         "previous": "Previous piece",
         "next": "Next piece",
@@ -1297,11 +1318,33 @@
         "place": "Place or lift",
         "finish": "Finish",
         "lifts": "Free lifts: {count}",
-        "left": "Pieces in the tray: {count}"
+        "left": "Pieces in the tray: {count}",
+        "mode": {
+          "calm": {
+            "name": "Classic",
+            "text": "no clock, but every lift costs"
+          },
+          "hourglass": {
+            "name": "Hourglass",
+            "text": "the sooner you close, the better the score"
+          },
+          "beat": {
+            "name": "Beat",
+            "text": "drop the piece when the ring closes"
+          },
+          "fog": {
+            "name": "Fog",
+            "text": "memorize, the marks and colors will vanish"
+          },
+          "mercury": {
+            "name": "Mercury",
+            "text": "the piece in your hand turns by itself"
+          }
+        }
       },
       "prune": {
         "name": "Impurity Pruning",
-        "how": "Slice each blister through the middle when the white ring lights up. Chained cuts are worth more; lift the blade to get past the golden veins.",
+        "how": "Slice each blister through the middle as soon as the white ring lights up: the sooner, the better. Don't cut the golden crystals or the veins.",
         "keys": "Swipe with the mouse or a finger; on the keyboard, arrows pick a blister and Space cuts",
         "next": "Next blister",
         "cut": "Cut",
@@ -1335,7 +1378,7 @@
       },
       "duel": {
         "name": "Duel of Wills",
-        "how": "Parry when the two arcs meet at the front of the shield. At the end, press as fast as you can to win the clash.",
+        "how": "Parry when the two arcs meet at the front of the shield. In the clash, press fast and stop when it charges.",
         "keys": "Space, Enter, click or tap",
         "parry": "Parry",
         "pushNow": "Push!",
@@ -1349,11 +1392,12 @@
           "ice": "Ice: the blow takes its time",
           "light": "Light: shifting rhythm, with feints",
           "poison": "Poison: a blow taken costs more"
-        }
+        },
+        "waitNow": "Stop!"
       },
       "circuit": {
         "name": "Aether Circuit",
-        "how": "Turn the pipes to link the crystal to the blade. Go through the stars, stay off the alarms and close the path ahead of the pulse.",
+        "how": "Turn the pipes to link the crystal to the blade, as fast as you can. Go through the stars, break the ice, and watch out: pieces turn by themselves and short out.",
         "keys": "Click turns, right-click turns back; on the keyboard, arrows, E and Q. Enter or the crystal releases the pulse",
         "next": "Next piece",
         "turn": "Turn",
@@ -1372,7 +1416,7 @@
       },
       "dual": {
         "name": "Pendulum of Duality",
-        "how": "Strike the right side as the gem crosses the line. Hold long gems to the end.",
+        "how": "Strike the right side as the gem crosses the line. Hold long gems to the end, don't strike the rotten ones and keep the streak alive.",
         "keys": "A or ← for one side, L or → for the other, Space for both; with the mouse, click a side, or the anvil for both",
         "left": "Left",
         "right": "Right",
@@ -1390,7 +1434,7 @@
       },
       "chart": {
         "name": "Astral Cartography",
-        "how": "Pick vectors, whole or ground down, until you land in the middle of the constellation. Avoid the rifts; the vortex is a shortcut. No clock.",
+        "how": "Pick vectors, whole or ground down, and land in the middle of the constellation before time runs out. Rifts with an arrow move on every launch.",
         "keys": "Click a vector, then again to launch; on the keyboard, 1 to 4 or arrows pick, ↑ ↓ grind, Space launches, P lands",
         "next": "Next vector",
         "grind": "Grind",

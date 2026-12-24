@@ -10,6 +10,8 @@ export const SETTINGS = Object.freeze({
   COSTS: "costs",
   START_SLOTS: "startSlots",
   LEVEL_CAP: "levelCap",
+  QUALITY_LOCK: "qualityLock",
+  CHALLENGE: "challenge",
   CORE_DROPS: "coreDrops",
   PLAYER_COMPOSE: "playerCompose",
   GRIMOIRE: "grimoire",
@@ -46,15 +48,19 @@ export const SPECIES = Object.freeze({
   undead: { label: "FU.Undead", game: "wave" }
 });
 
-// do pior pro melhor, a ordem é usada em gradeOf
+// do pior pro melhor, a ordem é usada em gradeOf. level: nível de personagem que libera
 export const GRADES = Object.freeze({
-  fail: { min: 0, label: "FUF.Grade.fail", tone: "danger" },
-  normal: { min: 40, label: "FUF.Grade.normal", tone: "soft" },
-  great: { min: 65, label: "FUF.Grade.great", tone: "info" },
-  masterwork: { min: 83, label: "FUF.Grade.masterwork", tone: "ok" },
-  mythic: { min: 95, label: "FUF.Grade.mythic", tone: "gold" }
+  fail: { min: 0, level: 0, label: "FUF.Grade.fail", tone: "danger" },
+  normal: { min: 40, level: 0, label: "FUF.Grade.normal", tone: "soft" },
+  great: { min: 58, level: 11, label: "FUF.Grade.great", tone: "ok" },
+  rare: { min: 72, level: 21, label: "FUF.Grade.rare", tone: "info" },
+  masterwork: { min: 85, level: 31, label: "FUF.Grade.masterwork", tone: "epic" },
+  mythic: { min: 96, level: 41, label: "FUF.Grade.mythic", tone: "gold" }
 });
 export const gradeOf = score => Object.keys(GRADES).findLast(key => score >= GRADES[key].min) ?? "fail";
+
+// dificuldade dos minigames, de 0 a 4
+export const CHALLENGES = 5;
 
 export const TIERS = Object.freeze({
   1: { label: "FUF.Tier.1", zenit: 250 },
