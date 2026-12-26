@@ -1,10 +1,11 @@
 import { MODULE_ID, FLAGS, SETTINGS, EQUIP_TYPES, MAX_SLOTS } from "../constants.js";
-import { t, clone, clamp } from "../util.js";
+import { t, clone, clamp, escapeHTML } from "../util.js";
 
 const setting = key => game.settings.get(MODULE_ID, key);
 export const FORGE_PATH = `flags.${MODULE_ID}.${FLAGS.FORGE}`;
 export const MAX_HEAT = 5;
-const MILESTONES = Object.freeze({ link1: 5, slot2: 12, slot3: 25, link2: 40 });
+// Patamares acelerados em ordem útil: 2º engaste -> 1º elo -> 3º engaste -> 2º elo
+export const MILESTONES = Object.freeze({ slot2: 4, link1: 8, slot3: 15, link2: 24 });
 
 export const isForgeable = item => !!item && EQUIP_TYPES.includes(item.type);
 
@@ -60,17 +61,31 @@ export const printed = item => {
   };
 };
 const SEPARATOR = " · ";
+const RUNES_BLOCK = /\s*<!--\s*fuf-runes:start\s*-->[\s\S]*?<!--\s*fuf-runes:end\s*-->/g;
+
+// insere ou remove o bloco gerenciado de links @UUID das runas sem tocar no texto escrito pelo jogador
+function mergeRuneLinks(description, runeLinks) {
+  const base = String(description ?? "").replace(RUNES_BLOCK, "").trimEnd();
+  if (!runeLinks?.length) return base;
+  const label = escapeHTML(t("FUF.Rules.LinkedRunes"));
+  const block = `<!-- fuf-runes:start --><section class="fuf-linked-runes"><p><strong>${label}:</strong> ${runeLinks.join(" · ")}</p></section><!-- fuf-runes:end -->`;
+  return base ? `${base}\n${block}` : block;
+}
 
 // mexe só na parte que a forja escreveu, o que foi editado à mão fica
-export function reprint(item, mark, { cost, names }) {
+export function reprint(item, mark, { cost, names, runeLinks } = {}) {
   const now = printed(item);
   const untouched = !mark.quality || now.quality.endsWith(mark.quality);
   const text = mark.quality && untouched ? now.quality.slice(0, -mark.quality.length) : now.quality;
   const quality = untouched && names.length ? (text ? SEPARATOR : "") + names.join(SEPARATOR) : "";
+  const source = item.toObject?.() ?? item;
+  const currentDesc = foundry.utils.getProperty(source, "system.description");
+  const nextDesc = runeLinks !== undefined && typeof currentDesc === "string" ? mergeRuneLinks(currentDesc, runeLinks) : undefined;
   return {
     changes: {
       [costPath(item.type)]: Math.max(0, now.cost - mark.cost + cost),
-      ...(untouched && { [qualityPath(item.type)]: text + quality })
+      ...(untouched && { [qualityPath(item.type)]: text + quality }),
+      ...(nextDesc !== undefined && nextDesc !== currentDesc && { "system.description": nextDesc })
     },
     mark: { ...mark, cost, quality }
   };
@@ -84,8 +99,8 @@ export function resonate(forge, amount = 1) {
     apply();
     opened.push(key);
   };
-  reach("link1", next.links[0], () => (next.links[0] = true));
   reach("slot2", next.slots >= 2, () => (next.slots = 2));
+  reach("link1", next.links[0], () => (next.links[0] = true));
   reach("slot3", next.slots >= 3, () => (next.slots = 3));
   reach("link2", next.links[1], () => (next.links[1] = true));
   return { forge: next, opened };

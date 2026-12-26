@@ -140,11 +140,11 @@ export class Sigil extends Minigame {
   setup() {
     const { dex, ins, mig, wlp } = this.step;
     this.temper = TEMPER[this.core.element] ?? {};
-    // meia largura do traço-guia: no miolo vale tudo, na beirada vai perdendo
-    this.tolerance = 7.6 - 0.45 * this.level + 0.5 * dex;
-    this.reach = this.tolerance + 4 + ins;
-    this.sight = 1 + 0.25 * ins;
-    this.tremor = this.core.instability * (0.7 - 0.12 * wlp);
+    // meia largura do traço-guia bem mais gorda e justa: DES amplia muito a largura (0 Centelha .. 7 Apoteose)
+    this.tolerance = Math.max(10.5, 15.6 - 0.55 * this.level) + 1.5 * dex;
+    this.reach = this.tolerance + 6 + 2.2 * ins;
+    this.sight = 1 + 0.4 * ins;
+    this.tremor = this.core.instability * Math.max(0.08, 0.62 - 0.18 * wlp);
     this.sigils = [0, 1, 2].map(level => this.#makeSigil(level, mig));
     this.index = 0;
     this.pulses = new Pulses();
@@ -161,7 +161,7 @@ export class Sigil extends Minigame {
     const path = resample(shape, PATH_STEP);
     const length = path.length * PATH_STEP;
     const nodes = SIGILS[name].angular ? shape : resample(shape, length / (6 + level * 2));
-    const limit = (1.9 + length / (150 + this.level * 9 - 8 * mig)) * (this.temper.hurry ?? 1);
+    const limit = (2.4 + length / Math.max(82, 132 + this.level * 4.5 - 14 * mig)) * (this.temper.hurry ?? 1);
     const kept = nodes.filter((node, i) => nodes.findIndex(other => Math.hypot(other[0] - node[0], other[1] - node[1]) < 30) === i);
     const closed = Math.hypot(shape[0][0] - shape.at(-1)[0], shape[0][1] - shape.at(-1)[1]) < 2;
     return { name, path, length, limit, nodes: kept, closed, value: null };
@@ -270,14 +270,14 @@ export class Sigil extends Minigame {
     let best = null;
     for (let i = 0; i < path.length; i++) {
       const gap = Math.hypot(path[i][0] - this.brush[0], path[i][1] - this.brush[1]);
-      if (gap > 11) continue;
+      if (gap > 18) continue;
       for (const way of [1, -1]) {
         const next = path[i + way * 2];
         if (!next) continue;
         const span = Math.hypot(next[0] - path[i][0], next[1] - path[i][1]) || 1;
         const align = ((next[0] - path[i][0]) * vx + (next[1] - path[i][1]) * vy) / span;
-        const worth = align - gap * 0.03;
-        if (align > 0.55 && (!best || worth > best.worth)) best = { worth, align, next };
+        const worth = align - gap * 0.022;
+        if (align > 0.48 && (!best || worth > best.worth)) best = { worth, align, next };
       }
     }
     const [bx, by] = this.brush;
@@ -317,7 +317,7 @@ export class Sigil extends Minigame {
       this.coveredCount += fresh;
       if (Math.floor(this.coverage() * 8) > before) this.sound?.play("tap", { combo: before + 1 });
     }
-    const firm = clamp(1 - (near - this.tolerance * 0.35) / (this.tolerance * 1.8), 0, 1);
+    const firm = clamp(1 - (near - this.tolerance * 0.58) / (this.tolerance * 1.9), 0, 1);
     this.inkSum += firm;
     this.ink.push({ x, y, firm, starts });
   }
@@ -331,8 +331,8 @@ export class Sigil extends Minigame {
     if (this.accessible) return Math.max(0, this.linked / this.#links() - this.errors * 0.06);
     if (!this.ink.length) return 0;
     const spill = (this.ink.length * INK_STEP) / this.sigil.length;
-    const neat = clamp(1 - Math.max(0, spill - 1.12) * 0.9, 0.2, 1);
-    return this.coverage() ** 1.3 * (this.inkSum / this.ink.length) * neat;
+    const neat = clamp(1 - Math.max(0, spill - 1.24) * 0.75, 0.28, 1);
+    return this.coverage() ** 1.25 * (this.inkSum / this.ink.length) * neat;
   }
 
   #close() {
@@ -633,16 +633,17 @@ export class Sigil extends Minigame {
       const to = Math.min(end, from + chunk);
       const alpha = this.#guideAlpha((from + to) >> 1);
       this.#polyline(ctx, path, from, to);
-      ctx.strokeStyle = fade(ink.core, 0.17 * alpha);
-      ctx.lineWidth = this.tolerance * 2;
+      ctx.strokeStyle = fade(ink.core, 0.2 * alpha);
+      ctx.lineWidth = this.tolerance * 2.15;
       ctx.stroke();
-      ctx.strokeStyle = fade(ink.core, 0.3 * alpha);
-      ctx.lineWidth = this.tolerance * 1.2;
+      ctx.strokeStyle = fade(ink.core, 0.34 * alpha);
+      ctx.lineWidth = this.tolerance * 1.35;
       ctx.stroke();
-      ctx.strokeStyle = fade(paper.line, 0.9 * alpha);
-      ctx.lineWidth = 4;
+      ctx.strokeStyle = fade(paper.line, 0.92 * alpha);
+      ctx.lineWidth = 5.5;
       ctx.stroke();
     }
+    this.#drawArrows(ctx, ink, end);
     if (this.temper.fuse && !this.accessible) {
       const at = Math.floor((this.age / (this.sigil.limit * 0.8 * this.sight)) * path.length);
       if (at < end) {
@@ -653,10 +654,50 @@ export class Sigil extends Minigame {
     if (!this.ink.length && this.linked === 0) {
       const at = Math.floor((this.age * 0.45 * path.length) % path.length);
       if (at <= end) glow(ctx, ...path[at], 26, ink.gold, 0.9);
-      const beat = 1 + 0.18 * Math.sin(this.time * 7);
-      glow(ctx, ...path[0], 34 * beat, ink.gold, 0.85);
-      gem(ctx, ...path[0], 10 * beat, { color: ink.gold, glow: "#fff8e0" });
+      const beat = 1 + 0.16 * Math.sin(this.time * 7);
+      glow(ctx, ...path[0], 38 * beat, ink.gold, 0.85);
+      gem(ctx, ...path[0], 11 * beat, { color: ink.gold, glow: "#fff8e0" });
+      if (path.length > 4) {
+        const angle = Math.atan2(path[4][1] - path[0][1], path[4][0] - path[0][0]);
+        this.#drawArrowHead(ctx, path[2][0], path[2][1], angle, Math.max(12, this.tolerance * 0.95) * beat, ink.gold, ink.metalDark, 1);
+      }
     }
+  }
+
+  // setas gordas e legíveis ao longo do traçado guiando o sentido do pincel
+  #drawArrows(ctx, ink, end) {
+    const { path } = this.sigil;
+    if (end < 8) return;
+    const step = 12;
+    const size = clamp(this.tolerance * 0.82, 9.5, 13.5);
+    const fill = ink.light ? mix(ink.goldHot, ink.core, 0.3) : ink.gold;
+    for (let i = 6; i < end - 3; i += step) {
+      const alpha = this.#guideAlpha(i) * (this.covered[i] ? 0.32 : 0.92);
+      if (alpha < 0.08) continue;
+      const [prev, cur, next] = [path[Math.max(0, i - 2)], path[i], path[Math.min(path.length - 1, i + 2)]];
+      const angle = Math.atan2(next[1] - prev[1], next[0] - prev[0]);
+      this.#drawArrowHead(ctx, cur[0], cur[1], angle, size, fill, ink.metalDark, alpha);
+    }
+  }
+
+  #drawArrowHead(ctx, x, y, angle, size, fill, outline, alpha) {
+    ctx.save();
+    ctx.globalAlpha *= alpha;
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    ctx.beginPath();
+    ctx.moveTo(size * 0.95, 0);
+    ctx.lineTo(-size * 0.65, -size * 0.78);
+    ctx.lineTo(-size * 0.22, 0);
+    ctx.lineTo(-size * 0.65, size * 0.78);
+    ctx.closePath();
+    ctx.lineJoin = "round";
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = outline;
+    ctx.stroke();
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.restore();
   }
 
   // só pinta o pedaço novo a cada quadro
@@ -684,7 +725,7 @@ export class Sigil extends Minigame {
       const [a, b] = [this.ink[i - 1], this.ink[i]];
       if (b.starts) continue;
       ctx.strokeStyle = tone(mix(this.palette.danger, gold, b.firm), b.firm);
-      ctx.lineWidth = lerp(5, 10, b.firm) * (0.86 + 0.14 * Math.sin(i * 0.23)) * grow;
+      ctx.lineWidth = lerp(8, 14, b.firm) * (0.88 + 0.12 * Math.sin(i * 0.23)) * grow;
       ctx.beginPath();
       ctx.moveTo(a.x, a.y);
       ctx.lineTo(b.x, b.y);

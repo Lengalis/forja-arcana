@@ -14,9 +14,9 @@ const EXAMPLES = [
 ];
 const exampleRecipe = ({ icon, ...parts }) => ({ ...rules.newRecipe(), ...clone(parts) });
 const examples = () =>
-  html`<section class="fuf-examples"><h3>${t("FUF.Compose.examples")}</h3>${EXAMPLES.map(
+  html`<section class="fuf-examples"><h3><i class="fa-solid fa-wand-magic-sparkles" inert></i> ${t("FUF.Compose.examples")}</h3>${EXAMPLES.map(
     (example, i) =>
-      html`<button type="button" class="fuf-row" data-action="useExample" data-index="${i}"><i class="${example.icon}" inert></i><span>${rules.describeRecipe(exampleRecipe(example))}</span></button>`
+      html`<button type="button" class="fuf-row" data-action="useExample" data-index="${i}"><i class="${example.icon}" inert></i><span>${rules.describeRecipe(exampleRecipe(example))}</span><i class="fa-solid fa-chevron-right fuf-example-go" inert></i></button>`
   )}</section>`;
 const mayCompose = () => game.user.isGM || setting(SETTINGS.PLAYER_COMPOSE);
 
@@ -63,8 +63,8 @@ function chain(recipe, part, options, { joiner, add }) {
 function sentence(recipe) {
   const thens = allowed(recipe, "then");
   return html`<div class="fuf-sentence">
-    <section><h3>${t("FUF.Compose.passive")}</h3><p>${chain(recipe, "passives", rules.COMPOSER.passives, { joiner: t("FUF.Compose.and"), add: t("FUF.Compose.addPassive") })}</p></section>
-    <section><h3>${t("FUF.Compose.trigger")}</h3><p><span class="fuf-joint">${t("FUF.Compose.when")}</span>${chooser("when", recipe.when, "when", rules.COMPOSER.when, t("FUF.Compose.noTrigger"))}${recipe.when ? words("when", recipe.when, "when") : ""}</p>
+    <section class="fuf-compose-card is-passive"><header class="fuf-compose-head"><h3><i class="fa-solid fa-infinity" inert></i> ${t("FUF.Compose.passive")}</h3>${recipe.passives.length ? html`<span class="fuf-count-pill">${recipe.passives.length}</span>` : ""}</header><div class="fuf-clause-list">${chain(recipe, "passives", rules.COMPOSER.passives, { joiner: t("FUF.Compose.and"), add: t("FUF.Compose.addPassive") })}</div></section>
+    <section class="fuf-compose-card is-trigger${recipe.when ? " is-active" : ""}"><header class="fuf-compose-head"><h3><i class="fa-solid fa-bolt" inert></i> ${t("FUF.Compose.trigger")}</h3></header><p><span class="fuf-joint">${t("FUF.Compose.when")}</span>${chooser("when", recipe.when, "when", rules.COMPOSER.when, t("FUF.Compose.noTrigger"))}${recipe.when ? words("when", recipe.when, "when") : ""}</p>
       ${
         recipe.when
           ? html`<p><span class="fuf-joint">${t("FUF.Compose.if")}</span>${chain(recipe, "if", rules.COMPOSER.if, { joiner: t("FUF.Compose.andIf"), add: t("FUF.Compose.addIf") })}</p>
@@ -106,10 +106,10 @@ export default {
                 r =>
                   html`<button type="button" role="option" class="fuf-row${r.id === recipe.id ? " is-on" : ""}" aria-selected="${String(r.id === recipe.id)}" data-action="openRecipe" data-id="${r.id}">${portrait(r.img, 30)}<span class="fuf-row-text"><span class="fuf-row-name">${r.name}</span></span></button>`
               )}</div>`
-            : html`<p class="fuf-hint">${t("FUF.Compose.noRecipes")}</p>`
+            : html`<div class="fuf-bond-empty"><i class="fa-solid fa-scroll" inert></i><p>${t("FUF.Compose.noRecipes")}</p></div>`
         }`,
       center: html`<div class="fuf-compose">
-        <header><button type="button" class="fuf-seal" data-action="pickImage" aria-label="${t("FUF.Compose.image")}" data-tooltip>${portrait(recipe.img, 52)}</button>${field(
+        <header><button type="button" class="fuf-seal" data-action="pickImage" aria-label="${t("FUF.Compose.image")}" data-tooltip>${portrait(recipe.img, 52)}<span class="fuf-seal-badge" aria-hidden="true"><i class="fa-solid fa-pen"></i></span></button>${field(
           t("FUF.Compose.name"),
           html`<input type="text" data-field="name" value="${recipe.name}" placeholder="${t("FUF.Compose.namePlaceholder")}" maxlength="80">`
         )}</header>
@@ -118,37 +118,39 @@ export default {
         ${
           isEmpty(recipe)
             ? examples()
-            : html`<blockquote class="fuf-reading"><h3>${t("FUF.Compose.reading")}</h3><p>${rules.describeRecipe(recipe)}</p></blockquote>`
+            : html`<blockquote class="fuf-reading"><header class="fuf-reading-head">${portrait(recipe.img, 24)}<strong>${recipe.name.trim() || t("FUF.Compose.namePlaceholder")}</strong><span class="fuf-reading-tag">${t("FUF.Compose.reading")}</span></header><p>${rules.describeRecipe(recipe)}</p></blockquote>`
         }</div>`,
-      right: html`${heading(t("FUF.Compose.where"))}<div class="fuf-list" role="radiogroup" aria-label="${t("FUF.Compose.where")}">${place("item", "fa-solid fa-gem", !equipment.length)}${place("actor", "fa-solid fa-user", false)}</div>
-        ${
-          target === "item"
-            ? field(
-                t("FUF.Compose.item"),
-                select(
-                  { field: "item" },
-                  equipment.map(e => ({ value: e.item.id, label: e.item.name })),
-                  item?.item.id
+      right: html`${heading(t("FUF.Compose.where"))}<div class="fuf-list fuf-target-radios" role="radiogroup" aria-label="${t("FUF.Compose.where")}">${place("item", "fa-solid fa-gem", !equipment.length)}${place("actor", "fa-solid fa-user", false)}</div>
+        <div class="fuf-target-card">
+          ${
+            target === "item"
+              ? field(
+                  t("FUF.Compose.item"),
+                  select(
+                    { field: "item" },
+                    equipment.map(e => ({ value: e.item.id, label: e.item.name })),
+                    item?.item.id
+                  )
                 )
-              )
-            : field(
-                t("FUF.Compose.duration"),
-                select(
-                  { field: "duration" },
-                  rules.COMPOSER.durations.map(d => ({ value: d.id, label: t(d.label) })),
-                  recipe.duration
+              : field(
+                  t("FUF.Compose.duration"),
+                  select(
+                    { field: "duration" },
+                    rules.COMPOSER.durations.map(d => ({ value: d.id, label: t(d.label) })),
+                    recipe.duration
+                  )
                 )
-              )
-        }
-        ${field(
-          t("FUF.Compose.valid"),
-          select(
-            { field: "crisis" },
-            CRISIS.map(c => ({ value: c, label: t(`FUF.Compose.crisis.${c}`) })),
-            recipe.crisis
-          )
-        )}
-        <p class="fuf-hint">${t("FUF.Compose.native")}</p>`,
+          }
+          ${field(
+            t("FUF.Compose.valid"),
+            select(
+              { field: "crisis" },
+              CRISIS.map(c => ({ value: c, label: t(`FUF.Compose.crisis.${c}`) })),
+              recipe.crisis
+            )
+          )}
+        </div>
+        <p class="fuf-native-note"><i class="fa-solid fa-circle-info" inert></i><span>${t("FUF.Compose.native")}</span></p>`,
       bar: html`<div class="fuf-bar-info">${
         errors.length
           ? html`<p class="fuf-bar-note${isEmpty(recipe) ? "" : " tone-danger"}" role="status"><span>${errors[0]}</span></p>`

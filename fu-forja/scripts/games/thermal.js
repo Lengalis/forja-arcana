@@ -62,16 +62,16 @@ export class Thermal extends Minigame {
     const { dex, ins, mig, wlp } = this.step;
     const easy = this.accessible;
     this.temper = TEMPER[this.core.element] ?? TEMPER.physical;
-    this.pace = easy ? 0.7 : 1 + 0.02 * this.level;
-    this.half = (easy ? 0.15 : 0.112 - 0.002 * this.level) + 0.01 * mig;
+    this.pace = easy ? 0.7 : 0.92 + 0.048 * this.level;
+    this.half = Math.max(0.078, (easy ? 0.15 : 0.12 - 0.005 * this.level) + 0.018 * mig);
     this.thrust = 2.7;
-    this.middle = 0.35 + 0.05 * ins;
+    this.middle = 0.35 + 0.08 * ins;
     this.drag = 1.7 * (this.temper.slip ?? 1);
-    // DES: inverte o sentido mais rápido
-    this.brake = 1.1 + 0.4 * dex;
-    this.sight = easy ? 2.5 : 0.75 + 0.5 * ins;
-    this.drain = (0.7 - 0.13 * wlp) * (easy ? 0.6 : 1);
-    this.tremor = this.core.instability * (1 - 0.2 * wlp) * (easy ? 0.02 : 0.12);
+    // DES: inverte o sentido bem mais rápido
+    this.brake = 1.1 + 0.7 * dex;
+    this.sight = easy ? 2.5 : 0.8 + 0.7 * ins;
+    this.drain = Math.max(0.16, 0.72 - 0.18 * wlp) * (easy ? 0.6 : 1);
+    this.tremor = this.core.instability * (1 - 0.28 * wlp) * (easy ? 0.02 : 0.12);
     this.curve = this.#makeCurve();
     this.embers = this.#makeEmbers();
     this.clock = 0;

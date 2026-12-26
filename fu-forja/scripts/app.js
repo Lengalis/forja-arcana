@@ -35,11 +35,13 @@ function focusSelector(el) {
   const attrs = [...el.attributes].filter(a => a.name.startsWith("data-") && !a.name.startsWith("data-tooltip"));
   return attrs.length ? el.localName + attrs.map(a => `[${a.name}="${CSS.escape(a.value)}"]`).join("") : null;
 }
-// scrollIntoView rolaria a coluna inteira
+// scrollIntoView rolaria a coluna inteira; cobre todas as 4 direções
 function reveal(list, item) {
   const [box, row] = [list.getBoundingClientRect(), item.getBoundingClientRect()];
-  list.scrollTop += Math.max(0, row.bottom - box.bottom);
-  list.scrollLeft += Math.max(0, row.right - box.right);
+  if (row.bottom > box.bottom) list.scrollTop += row.bottom - box.bottom;
+  else if (row.top < box.top) list.scrollTop -= box.top - row.top;
+  if (row.right > box.right) list.scrollLeft += row.right - box.right;
+  else if (row.left < box.left) list.scrollLeft -= box.left - row.left;
 }
 const isText = el => el.matches("textarea, input:is([type=text], [type=search], [type=number])");
 
@@ -174,15 +176,17 @@ export class Forge extends ApplicationV2 {
     return html`<button type="button" class="fuf-forger" data-action="chooseActor" aria-haspopup="listbox" aria-label="${t("FUF.Forger.choose", { name: actor.name })}">
       <span class="fuf-forger-text"><strong>${actor.name}</strong><small>${
         actor.type === "character"
-          ? html`<span data-tooltip="${currency()}"><i class="fa-solid fa-coins" inert></i>${zenitOf(actor)}</span>`
+          ? html`<span class="fuf-forger-metric is-zenit" data-tooltip="${currency()}"><i class="fa-solid fa-coins" inert></i>${zenitOf(actor)}</span>`
           : ""
-      }<span data-tooltip="${t("FU.FabulaPoints")}"><i class="fa-solid fa-star" inert></i>${fabula}</span></small></span>
-      ${portrait(actor.img, 38)}<i class="fa-solid fa-chevron-down" inert></i></button>`;
+      }<span class="fuf-forger-metric is-fabula" data-tooltip="${t("FU.FabulaPoints")}"><i class="fa-solid fa-star" inert></i>${fabula}</span></small></span>
+      <span class="fuf-forger-avatar">${portrait(actor.img, 34)}</span><i class="fa-solid fa-chevron-down" inert></i></button>`;
   }
 
   _replaceHTML(result, content, options) {
     const active = document.activeElement;
     const focus = content.contains(active) ? focusSelector(active) : null;
+    // evita caixa de :focus-visible em cliques com mouse após recriar o DOM
+    const hadFocusVisible = active?.matches?.(":focus-visible") ?? false;
     const selection = focus && isText(active) && active.type !== "number" ? [active.selectionStart, active.selectionEnd] : null;
     const scroll = options.top
       ? new Map()
@@ -192,9 +196,9 @@ export class Forge extends ApplicationV2 {
     content.innerHTML = String(result);
     content.querySelector(".fuf-disc")?.classList.toggle("is-still", content.querySelector(".fuf-disc").dataset.seat === seat);
     for (const el of content.querySelectorAll("[data-scroll]")) el.scrollTop = scroll.get(el.dataset.scroll) ?? 0;
-    // roving tabindex
+    // roving tabindex (ignora itens ocultos pelo filtro de busca)
     for (const list of content.querySelectorAll("[data-roving]")) {
-      const items = [...list.querySelectorAll("button:not(:disabled)")];
+      const items = [...list.querySelectorAll("button:not(:disabled):not([hidden])")].filter(b => !b.closest("[hidden]"));
       const current = items.find(b => b.matches(".is-on")) ?? items[0];
       for (const item of items) item.tabIndex = item === current ? 0 : -1;
       if (current && (options.top || !scroll.has(list.dataset.scroll))) reveal(list, current);
@@ -202,6 +206,10 @@ export class Forge extends ApplicationV2 {
     const target = focus && content.querySelector(focus);
     if (target) {
       target.focus({ preventScroll: true });
+      if (!hadFocusVisible && !isText(target)) {
+        target.classList.add("is-silent-focus");
+        target.addEventListener("blur", () => target.classList.remove("is-silent-focus"), { once: true });
+      }
       if (selection) target.setSelectionRange(...selection);
     }
   }
@@ -286,6 +294,7 @@ export class Forge extends ApplicationV2 {
     },
     openItem: target =>
       (target.dataset.uuid ? fromUuidSync(target.dataset.uuid) : this.actor.items.get(target.dataset.id))?.sheet.render(true),
+    openRune: target => rules.openRune(target.dataset.uuid),
     openSheet: () => this.actor.sheet.render(true),
     openAutomation: () => openAutomation()
   };
@@ -318,12 +327,19 @@ export class Forge extends ApplicationV2 {
     const el = event.target;
     if (this.#play || el.closest(".fuf-popover")) return;
     this.guard(async () => {
-      if (el.dataset.field === "gameChoice") return setSetting(SETTINGS.GAME_CHOICE, el.value);
+      if (el.dataset.field === "gameChoice") {
+        this.state.challengePick = null;
+        return setSetting(SETTINGS.GAME_CHOICE, el.value);
+      }
+      if (el.dataset.field === "challengePick") return this.set({ challengePick: el.value === "" ? null : Number(el.value) });
       await VIEWS.get(this.view).onChange?.(el, this);
     });
   }
 
   #onKey(event) {
+    if (["Tab", "ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp", "Home", "End", "Enter", " "].includes(event.key)) {
+      for (const el of this.element.querySelectorAll(".is-silent-focus")) el.classList.remove("is-silent-focus");
+    }
     if (event.key === "Escape" && this.#popover) {
       event.preventDefault();
       event.stopPropagation();
@@ -335,17 +351,22 @@ export class Forge extends ApplicationV2 {
     }
     const list = event.target.closest?.("[data-roving]");
     if (!list || !event.target.matches("button") || event.ctrlKey || event.altKey) return;
-    const items = [...list.querySelectorAll("button:not(:disabled)")];
+    const items = [...list.querySelectorAll("button:not(:disabled):not([hidden])")].filter(b => !b.closest("[hidden]"));
+    if (!items.length) return;
     const at = items.indexOf(event.target);
-    const columns = list.dataset.roving === "grid" ? items.filter(b => b.offsetTop === items[0].offsetTop).length : 1;
+    const columns =
+      list.dataset.roving === "grid" ? Math.max(1, items.filter(b => b.offsetTop === items[0].offsetTop).length) : 1;
     const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: columns, ArrowUp: -columns }[event.key];
     const next =
       event.key === "Home" ? 0 : event.key === "End" ? items.length - 1 : step ? Math.min(items.length - 1, Math.max(0, at + step)) : null;
     if (next === null) return;
     event.preventDefault();
     event.stopPropagation();
+    if (at >= 0) items[at].tabIndex = -1;
+    items[next].tabIndex = 0;
     items[next].focus();
-    // na fusão a seta só move o foco
+    reveal(list, items[next]);
+    // na fusão e busca manual a seta só move o foco
     if (!("manual" in list.dataset)) items[next].click();
   }
 

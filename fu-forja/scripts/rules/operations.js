@@ -1,16 +1,19 @@
-import { ELEMENTS, GRADES, SPECIES, TIERS, gradeOf } from "../constants.js";
+import { ELEMENTS, GRADES, SPECIES, TIERS, SETTINGS, gradeOf } from "../constants.js";
 import { t, clamp, clone, randomID, ForgeError } from "../util.js";
 import { transact } from "./transaction.js";
 import { report, line } from "./outcome.js";
 import { readCore, coreItemData, coreName, coreQuantity, fusionElement, twinOf } from "./cores.js";
 import { readForge, isEquipped, isForgeable, isLocked, MAX_HEAT } from "./forge.js";
 import { settle, effectsOfKind, magicValue } from "./awaken.js";
-import { qualityEffects, qualityRecipe, stepFor, STEP_ZENIT } from "./catalog.js";
+import { qualityEffects, qualityRecipe, stepFor, STEP_ZENIT, computeDamageScales, computeWornScales } from "./catalog.js";
 import { describeRecipe } from "./recipes.js";
 import { temperEffects, temperText, corruptionOf, corruptionEffects, corruptionInfo, overloadEffects, overloadInfo } from "./pacts.js";
 import { check, costOf, bonusScore, zenitOf, ceilingFor, allowedGrade, fabulaOf, RISKY_LEVEL } from "./costs.js";
-import { effectFlag } from "./native.js";
+import { art, effectFlag } from "./native.js";
 import { spendFabula } from "./actor.js";
+import { getBlueprint, buildBlueprintItem, blueprintName, describeBlueprintAutomation } from "./blueprints.js";
+import { buildCustomWeaponItem, computeCustomWeapon } from "./custom-weapon.js";
+import { MODULE_ID, FLAGS } from "../constants.js";
 
 const O = "FUF.Rules.Outcome";
 const text = (key, data) => t(`${O}.${key}`, data);
@@ -95,8 +98,18 @@ const reward = (actor, { grade, played }) => (played && grade === "mythic" && ac
 const paidLine = ({ zenit }) => (zenit ? line("fa-solid fa-coins", text("paid", { zenit })) : null);
 const heatLine = forge => line("fa-solid fa-fire", text("heat", { heat: forge.temper.heat, points: forge.temper.heat * 3 }), "info");
 const wakeLines = ({ word, duo }) => [
-  word && line("fa-solid fa-book-open", text("word", { name: word.name, text: word.summary }), "gold"),
-  duo && line("fa-solid fa-link", text("duo", { name: duo.name, text: duo.summary }), "gold")
+  word &&
+    line(
+      word.apexActive ? "fa-solid fa-crown" : "fa-solid fa-book-open",
+      text(word.apexActive ? "apexWord" : "word", { name: word.name, text: word.brief ?? word.summary }),
+      "gold"
+    ),
+  duo &&
+    line(
+      duo.hybrid ? "fa-solid fa-atom" : "fa-solid fa-link",
+      text(duo.hybrid ? "hybridDuo" : "duo", { name: duo.name, text: duo.brief ?? duo.summary }),
+      "gold"
+    )
 ];
 const equipLine = item => (isEquipped(item) ? null : line("fa-solid fa-hand", text("equip")));
 const warmer = forge => ({ ...forge, temper: { ...forge.temper, heat: Math.min(MAX_HEAT, forge.temper.heat + 1) } });
@@ -105,7 +118,10 @@ async function engrave(tx, { actor, item, core, slot, qualityId, grade, score, c
   const forge = readForge(item);
   const data = readCore(core);
   const step = stepFor(data, grade, ceilingFor(actor) - magicValue(forge));
-  const effects = qualityEffects(qualityId, data, step, grade, item.type, { slot, step }, item.actor);
+  const previewSockets = forge.sockets.with(slot, { core: data, qualityId, grade, step });
+  const damageScale = computeDamageScales(previewSockets, item.actor)[slot];
+  const wornScales = computeWornScales(previewSockets, item.actor)[slot];
+  const effects = qualityEffects(qualityId, data, step, grade, item.type, { slot, step }, item.actor, damageScale, wornScales);
   const socket = {
     id: randomID(),
     core: { ...data, name: core.name, img: core.img },
@@ -113,6 +129,8 @@ async function engrave(tx, { actor, item, core, slot, qualityId, grade, score, c
     grade,
     score,
     step,
+    damageScale,
+    wornScales,
     effectIds: effects.map(e => e._id),
     zenit: STEP_ZENIT[step]
   };
@@ -123,7 +141,7 @@ async function engrave(tx, { actor, item, core, slot, qualityId, grade, score, c
     mark: { ...forge.mark, ...mark }
   };
   const born = await settle(tx, item, next, { create: effects, changes });
-  return { ...born, recipe: qualityRecipe(qualityId, data, step, grade, item.actor), name: effects[0].name };
+  return { ...born, recipe: qualityRecipe(qualityId, data, step, grade, item.actor, damageScale, wornScales), name: effects[0].name };
 }
 
 export async function enchant({ actor, item, core, slot, qualityId, result = null, bond }) {
@@ -233,6 +251,123 @@ function freshCopy(base, name, img) {
   return { ...data, _id: randomID(), name, img: img || data.img };
 }
 
+// aplica +1 de têmpera de bônus quando a forja atinge Obra-prima ou Mítico num equipamento forjável
+function applyMasterworkTemper(itemData, grade) {
+  if (!["masterwork", "mythic"].includes(grade) || !isForgeable(itemData)) return null;
+  const bonus = temperEffects(itemData.type, 1);
+  if (!bonus.length) return null;
+  itemData.effects = [...(itemData.effects ?? []), ...bonus];
+  const baseForge = readForge(itemData);
+  itemData.flags = {
+    ...(itemData.flags ?? {}),
+    [MODULE_ID]: {
+      ...(itemData.flags?.[MODULE_ID] ?? {}),
+      [FLAGS.FORGE]: { ...baseForge, temper: { ...baseForge.temper, level: 1, effectId: bonus[0]._id } }
+    }
+  };
+  return temperText(itemData.type, 1);
+}
+
+// forja um item oficial pré-feito de Fabula Ultima (arma, armadura, escudo, acessório, arma customizada, módulo ou artefato)
+export async function craftBlueprint({ actor = null, blueprintId, core = null, name = "", img = null, result = null, free = false, evolveItem = null, bond } = {}) {
+  if (free && !game.user.isGM) throw new ForgeError("FUF.Rules.Error.gmOnly");
+  const blueprint = getBlueprint(blueprintId);
+  const params = { actor, blueprint, core, free, evolveItem };
+  demand("blueprint", params);
+  const earned = result ? judge(result, { bond, helpers: result?.helpers }) : { score: GRADES.great.min, grade: "great", bonus: 0, played: false };
+  const ok = earned.grade !== "fail";
+  const cost = ok ? costOf("blueprint", params) : { zenit: 0 };
+  const fabulaGained = reward(actor, earned);
+  const title = name?.trim() || blueprintName(blueprint);
+  let item = null;
+  const targets = [actor, core, evolveItem].filter(Boolean);
+  const lines = await transact(targets, async tx => {
+    if (!ok) {
+      const broken = core ? await crack(tx, core) : null;
+      return [broken, line("fa-solid fa-hammer", text("blueprintFailed"), "danger")].filter(Boolean);
+    }
+    const data = buildBlueprintItem(blueprint, { actor, customName: title, customImg: img });
+    const bonusTemper = applyMasterworkTemper(data, earned.grade);
+    [item] = await tx.create(actor, "Item", [data]);
+    if (evolveItem && evolveItem.parent === actor) await tx.remove(actor, "Item", [evolveItem.id]);
+    if (core) await consume(tx, core);
+    await settleAccounts(tx, actor, { ...cost, fabula: fabulaGained });
+    const autoTags = describeBlueprintAutomation(blueprint);
+    return [
+      autoTags.length && line("fa-solid fa-bolt", text("blueprintAuto", { count: autoTags.length, summary: autoTags.slice(0, 3).join(" · ") }), "ok"),
+      bonusTemper && line("fa-solid fa-fire", text("tempered", { level: 1, text: bonusTemper }), "gold"),
+      evolveItem && line("fa-solid fa-arrow-up", text("evolved", { from: evolveItem.name }), "info"),
+      core && line("fa-solid fa-gem", text("coreUsed", { core: core.name }), "info"),
+      isForgeable(item) && equipLine(item),
+      paidLine(cost)
+    ].filter(Boolean);
+  });
+  return report({
+    op: "craft",
+    ok,
+    score: result ? earned.score : undefined,
+    grade: result ? earned.grade : undefined,
+    actor,
+    item: ok ? item : null,
+    target: ok ? item : { name: title, img: img || art(blueprint.img) },
+    fabulaGained,
+    lines,
+    title: text(ok ? "blueprint" : "blueprintFail", { name: title })
+  });
+}
+
+// forja uma Arma Customizada criada no construtor interativo oficial dos Atlas
+export async function craftCustomWeapon({ actor = null, spec, core = null, result = null, free = false, bond } = {}) {
+  if (free && !game.user.isGM) throw new ForgeError("FUF.Rules.Error.gmOnly");
+  const params = { actor, spec, core, free };
+  demand("customWeapon", params);
+  const calc = computeCustomWeapon(spec);
+  const earned = result ? judge(result, { bond, helpers: result?.helpers }) : { score: GRADES.great.min, grade: "great", bonus: 0, played: false };
+  const ok = earned.grade !== "fail";
+  const cost = ok ? costOf("customWeapon", params) : { zenit: 0 };
+  const fabulaGained = reward(actor, earned);
+  const title = calc.spec.name.trim() || t("FUF.Craft.Custom.defaultName");
+  let item = null;
+  const targets = [actor, core].filter(Boolean);
+  const lines = await transact(targets, async tx => {
+    if (!ok) {
+      const broken = core ? await crack(tx, core) : null;
+      return [broken, line("fa-solid fa-hammer", text("blueprintFailed"), "danger")].filter(Boolean);
+    }
+    const data = buildCustomWeaponItem(calc.spec, { actor });
+    const bonusTemper = applyMasterworkTemper(data, earned.grade);
+    [item] = await tx.create(actor, "Item", [data]);
+    if (core) await consume(tx, core);
+    await settleAccounts(tx, actor, { ...cost, fabula: fabulaGained });
+    return [
+      line(
+        "fa-solid fa-khanda",
+        text(calc.transforming ? "customTransforming" : "customBuilt", {
+          name: title,
+          cost: calc.cost
+        }),
+        "ok"
+      ),
+      bonusTemper && line("fa-solid fa-fire", text("tempered", { level: 1, text: bonusTemper }), "gold"),
+      core && line("fa-solid fa-gem", text("coreUsed", { core: core.name }), "info"),
+      equipLine(item),
+      paidLine(cost)
+    ].filter(Boolean);
+  });
+  return report({
+    op: "craft",
+    ok,
+    score: result ? earned.score : undefined,
+    grade: result ? earned.grade : undefined,
+    actor,
+    item: ok ? item : null,
+    target: ok ? item : { name: title, img: calc.img },
+    fabulaGained,
+    lines,
+    title: text(ok ? "customWeapon" : "blueprintFail", { name: title })
+  });
+}
+
 const ACCIDENT = { base: 0.25, perBond: 0.05 };
 const pick = list => list[Math.floor(Math.random() * list.length)];
 
@@ -263,13 +398,16 @@ export function fusionForecast(a, b, strength = 0) {
 export async function fuse({ actor = null, a, b, result = null, bond }) {
   const params = { actor, a, b };
   demand("fuse", params);
-  const verdict = judge(result, { bond, helpers: result?.helpers });
+  const earned = judge(result, { bond, helpers: result?.helpers });
+  const { verdict, held } = lockQuality(earned, actor, result);
   const ok = verdict.grade !== "fail";
   const [strong, weak] = readCore(b).tier > readCore(a).tier ? [b, a] : [a, b];
   const [first, second] = [readCore(strong), readCore(weak)];
   const cost = costOf("fuse", params);
-  const fabulaGained = reward(actor, verdict);
+  const fabulaGained = 0;
   const names = { a: a.name, b: b.name };
+  const lv = actor?.type === "character" && game.settings.get(MODULE_ID, SETTINGS.LEVEL_CAP) ? (actor.system.level?.value ?? 5) : 50;
+  const maxTier = lv >= 35 ? 4 : lv >= 20 ? 3 : lv >= 10 ? 2 : 1;
   let made = null;
   let accident = false;
   if (ok) {
@@ -277,11 +415,12 @@ export async function fuse({ actor = null, a, b, result = null, bond }) {
     accident = Math.random() < risk;
     const fine = ["masterwork", "mythic"].includes(verdict.grade);
     const element = accident ? pick(Object.keys(ELEMENTS).filter(e => e !== first.element)) : child.element;
+    const desiredTier = Math.min(4, first.tier + (accident || (rises && fine) ? 1 : 0));
     made = {
       ...child,
       element,
       echo: shadow(element, first, second),
-      tier: Math.min(4, first.tier + (accident || (rises && fine) ? 1 : 0)),
+      tier: Math.max(first.tier, Math.min(desiredTier, maxTier)),
       species: accident ? pick(Object.keys(SPECIES).filter(s => s !== first.species)) : child.species,
       purity: clamp(child.purity + { normal: -0.05, great: 0, rare: 0.02, masterwork: 0.05, mythic: 0.1 }[verdict.grade], 0.3, 1)
     };
@@ -299,9 +438,10 @@ export async function fuse({ actor = null, a, b, result = null, bond }) {
       await consume(tx, b);
     }
     await hand(tx, actor ?? a.actor, data);
-    await settleAccounts(tx, actor, { ...cost, fabula: fabulaGained });
+    await settleAccounts(tx, actor, cost);
     return [
       line("fa-solid fa-gem", text("fused", { core: data.name }), "ok"),
+      held,
       accident && line("fa-solid fa-burst", text("accident"), "gold"),
       made.tier > first.tier && !accident && line("fa-solid fa-arrow-up", text("rose", { tier: roman(made.tier) }), "ok"),
       paidLine(cost)
@@ -333,7 +473,7 @@ export async function temper({ actor, item, result = null, protect = null, bond 
   const ok = verdict.grade !== "fail";
   const guarded = risky ? protect : null;
   const cost = costOf("temper", params);
-  const fabulaGained = reward(actor, verdict);
+  const fabulaGained = 0;
   const reached = ok ? level + 1 : risky && !guarded ? level - 1 : level;
   const lines = await transact([actor, item], async tx => {
     if (guarded === "fabula") {

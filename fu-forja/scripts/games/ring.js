@@ -55,12 +55,14 @@ export class Ring extends Minigame {
     const { dex, ins, mig, wlp } = this.step;
     const easy = this.accessible;
     this.temper = TEMPER[this.core.element] ?? {};
-    this.wobble = this.core.instability * (1 - 0.2 * wlp) * (easy ? 0.2 : 0.75);
-    this.speed = 196 * DEG * (this.temper.speed ?? 1) * (1 - 0.05 * ins) * (easy ? 0.58 : 1.05 + 0.045 * this.level);
-    this.strikeWidth = ((easy ? 11 : 7.8 - 0.25 * this.level) + 0.9 * dex + (this.temper.strike ?? 0)) * DEG * (easy ? 1.45 : 1);
-    this.zoneWidth = ((easy ? 34 : 32 - this.level) + 2.5 * mig + (this.temper.zone ?? 0)) * DEG * (easy ? 1.25 : 1);
-    this.hitValue = (easy ? 0.6 : 0.55) + 0.03 * mig;
-    this.laps = LAPS.map((count, lap) => this.#zones(count, lap === LAPS.length - 1));
+    this.wobble = this.core.instability * (1 - 0.28 * wlp) * (easy ? 0.2 : 0.75);
+    this.speed = 196 * DEG * (this.temper.speed ?? 1) * (1 - 0.08 * ins) * (easy ? 0.58 : 0.94 + 0.068 * this.level);
+    this.strikeWidth =
+      Math.max(4.6, (easy ? 11 : 8.2 - 0.4 * this.level) + 1.7 * dex + (this.temper.strike ?? 0)) * DEG * (easy ? 1.45 : 1);
+    this.zoneWidth = Math.max(20, (easy ? 34 : 33 - 1.4 * this.level) + 4.0 * mig + (this.temper.zone ?? 0)) * DEG * (easy ? 1.25 : 1);
+    this.hitValue = (easy ? 0.6 : 0.54) + 0.05 * mig;
+    const lapPlan = !easy && this.level >= 6 ? [2, 3, 3, 3, 3, 1] : LAPS;
+    this.laps = lapPlan.map((count, lap) => this.#zones(count, lap === lapPlan.length - 1));
     this.marks = this.laps.flat();
     this.marks.forEach((zone, i) => (zone.orbit = -Math.PI / 2 + ((i + 0.5) / this.marks.length) * TAU));
     this.lap = 0;

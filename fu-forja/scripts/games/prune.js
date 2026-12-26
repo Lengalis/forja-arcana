@@ -355,14 +355,17 @@ const TRAITS = {
 };
 const CALM = [2, 3, 3, 4, 4];
 const WAVES = [
-  [3, 4, 4, 5, 5, 5],
-  [3, 4, 5, 5, 5, 5],
-  [4, 4, 5, 5, 5, 6],
-  [4, 5, 5, 5, 6, 6],
-  [4, 5, 5, 6, 6, 6]
+  [3, 4, 4, 5, 5],
+  [4, 5, 6, 6, 7, 7],
+  [5, 6, 6, 7, 7, 8],
+  [5, 6, 7, 7, 8, 9],
+  [6, 7, 8, 8, 9, 9],
+  [6, 7, 8, 9, 9, 10, 8],
+  [7, 8, 9, 9, 10, 10, 9],
+  [8, 9, 10, 10, 11, 11, 10]
 ];
 // cristais puros que brotam no meio das bolhas: cortar um deles trinca a pedra
-const PURE = [2, 3, 4, 5, 6];
+const PURE = [2, 3, 4, 5, 6, 7, 9, 11];
 const RIPE = 0.55;
 const BURST_AT = 1;
 const TAP_LENGTH = 14;
@@ -377,11 +380,12 @@ export class Prune extends Minigame {
     this.trait = TRAITS[core.element] ?? TRAITS.physical;
     this.clock = 0;
     this.integrity = 1;
-    this.growTime = (accessible ? 3.5 : 1.68 - this.level * 0.045 + step.wlp * 0.06) * (this.trait.grow ?? 1);
-    this.ripeEnd = (accessible ? 0.83 : 0.725) + step.ins * 0.012;
-    this.blade = (accessible ? 14 : 1.5) + step.dex * 1.5;
-    this.chainTime = (accessible ? 1.8 : 0.5) + step.dex * 0.04;
-    this.wobble = clamp(core.instability * (1 - step.wlp * 0.18), 0, 0.45);
+    this.growTime =
+      (accessible ? 3.5 : Math.max(0.94, 1.48 - this.level * 0.068) + step.wlp * 0.1 + step.mig * 0.06) * (this.trait.grow ?? 1);
+    this.ripeEnd = (accessible ? 0.83 : Math.max(0.67, 0.73 - this.level * 0.008)) + step.ins * 0.028;
+    this.blade = (accessible ? 14 : 1.8) + step.dex * 3.2;
+    this.chainTime = (accessible ? 1.8 : 0.44) + step.dex * 0.08;
+    this.wobble = clamp(core.instability * (1 - step.wlp * 0.28), 0, 0.45);
     this.buds = [];
     this.cuts = [];
     this.halves = [];
@@ -437,7 +441,7 @@ export class Prune extends Minigame {
       if (!edge) continue;
       const vein = Math.min(...this.veins.flatMap(v => v.points.slice(1).map((b, k) => toSegment(p, v.points[k], b).d)));
       const near = Math.min(400, ...taken.map(q => distance(p, q)));
-      const room = Math.min(vein / 38, near / 72);
+      const room = Math.min(vein / 34, near / 54);
       if (room >= 1) return p;
       if (!best || room > best.room) best = { ...p, room };
     }
@@ -446,16 +450,25 @@ export class Prune extends Minigame {
 
   #planWaves() {
     const waves = [];
-    const counts = this.accessible ? CALM : WAVES[this.level];
-    const gap = this.growTime * 0.92;
+    const counts = this.accessible ? CALM : WAVES[Math.min(this.level, WAVES.length - 1)];
+    const gap = this.growTime * (this.accessible ? 0.92 : Math.max(0.6, 0.78 - this.level * 0.028));
     let before = [];
     for (let w = 0; w < counts.length; w++) {
       const taken = [];
       for (let i = 0; i < counts[w]; i++) taken.push(this.#site([...taken, ...before]));
       taken.sort((a, b) => (w % 2 ? b.x - a.x : a.x - b.x));
       const start = 0.15 + w * gap;
-      const stagger = this.accessible ? 0.32 : 0.8 / counts[w] + 0.03;
-      waves.push(taken.map((p, i) => this.#bud(p, start + i * (this.trait.stagger ?? stagger))));
+      const stagger = this.accessible ? 0.32 : 0.48 / counts[w] + 0.018;
+      const wave = taken.map((p, i) => this.#bud(p, start + i * (this.trait.stagger ?? stagger)));
+      // bolhas com casca dura surgem em dificuldades altas mesmo fora de Terra
+      if (!this.accessible && !this.trait.crust && this.level >= 4) {
+        const armored = Math.min(2, this.level - 3);
+        for (let a = 0; a < armored; a++) {
+          const pick = wave[Math.floor(this.random() * wave.length)];
+          if (pick) pick.crust = true;
+        }
+      }
+      waves.push(wave);
       before = taken;
     }
     if (!this.accessible) this.#hidePure(waves);
@@ -463,14 +476,16 @@ export class Prune extends Minigame {
   }
 
   #hidePure(waves) {
-    for (let i = 0; i < PURE[this.level]; i++) {
+    const totalPure = PURE[Math.min(this.level, PURE.length - 1)];
+    for (let i = 0; i < totalPure; i++) {
       const wave = waves[1 + Math.floor(this.random() * (waves.length - 1))];
       const bud = this.#bud(this.#site(wave), wave[Math.floor(this.random() * wave.length)].born + 0.05);
-      wave.push(Object.assign(bud, { pure: true, crust: false }));
+      wave.push(Object.assign(bud, { pure: true, crust: false, hasty: false }));
     }
   }
 
   #bud(p, born) {
+    const hasty = !this.accessible && this.level >= 3 && this.random() < 0.14 + (this.level - 1) * 0.04;
     return {
       x: p.x,
       y: p.y,
@@ -479,8 +494,9 @@ export class Prune extends Minigame {
       age: 0,
       r: 0,
       turn: this.random() * TAU,
-      size: (this.accessible ? 21 : 18) + this.random() * 4,
+      size: (this.accessible ? 21 : 17.5) + this.random() * 3.5,
       crust: this.trait.crust ?? false,
+      hasty,
       rate: this.random() * TAU,
       near: Infinity,
       state: "wait"
@@ -531,7 +547,7 @@ export class Prune extends Minigame {
     // depois de quebrar a casca dá um tempo pro segundo golpe
     if (bud.held > this.clock) return;
     const pulse = 1 + Math.sin(this.clock * 5 + bud.rate) * this.wobble;
-    bud.life = (bud.life ?? 0) + (dt * pulse) / this.growTime;
+    bud.life = (bud.life ?? 0) + (dt * pulse * (bud.hasty ? 1.24 : 1)) / this.growTime;
     const before = this.stage(bud);
     bud.age = bud.life ** (this.trait.curve ?? 1);
     if (!bud.pure && before === "sprout" && this.stage(bud) === "ripe") this.sound?.play("tap", { combo: 5 });
@@ -566,7 +582,7 @@ export class Prune extends Minigame {
   }
 
   #damage(amount, at) {
-    this.integrity = Math.max(0, this.integrity - amount * (1 - this.step.mig * 0.13));
+    this.integrity = Math.max(0, this.integrity - amount * (1 - this.step.mig * 0.2));
     this.purity = this.score() / 100;
     this.sound?.play("miss");
     this.hit({ freeze: 0.05, shake: 9 });
@@ -589,15 +605,17 @@ export class Prune extends Minigame {
     if (!this.forgive()) this.#damage(0.16, bud);
   }
 
-  // clean: 0 a 1
+  // clean: 0 a 1 (VIG d12 rompe a casca dura de uma vez!)
   #cut(bud, clean, angle) {
     if (bud.crust) {
       bud.crust = false;
-      bud.shield = this.clock + 0.12;
-      bud.held = this.clock + 0.45;
-      this.sound?.play("strike");
       this.burst(bud.x, bud.y, { color: this.palette.soft, count: 10, speed: 170, gravity: 400 });
-      return this.hit({ freeze: 0.025, shake: 2 });
+      if (this.step.mig < 3) {
+        bud.shield = this.clock + 0.12;
+        bud.held = this.clock + 0.45;
+        this.sound?.play("strike");
+        return this.hit({ freeze: 0.025, shake: 2 });
+      }
     }
     if (bud.shield > this.clock) return;
     bud.state = "gone";
@@ -640,7 +658,7 @@ export class Prune extends Minigame {
   }
 
   score() {
-    return clamp(this.#average() * 100 - (1 - this.integrity) * 26, 0, 100);
+    return clamp(this.#average() * 100 - (1 - this.integrity) * 32, 0, 100);
   }
 
   onPointer(type, p) {
@@ -1020,6 +1038,14 @@ export class Prune extends Minigame {
       );
     const size = bud.r * 2.25;
     ctx.drawImage(this.#sprite(stage), -size / 2, -size / 2, size, size);
+    if (bud.hasty && stage !== "over") {
+      ctx.strokeStyle = fade("#ff8a2b", 0.78 + 0.2 * Math.sin(this.clock * 16));
+      ctx.lineWidth = 2.2;
+      ctx.setLineDash([4, 3]);
+      disc(ctx, 0, 0, bud.r + 3.5);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
     if (bud.crust) this.#drawCrust(ctx, bud);
     if (stage === "ripe") {
       const pop = easeBack((bud.age - RIPE) / 0.07);

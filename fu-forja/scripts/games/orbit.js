@@ -42,17 +42,18 @@ export class Orbit extends Minigame {
     const { step, core, accessible } = this;
     this.trait = TRAITS[core.element] ?? TRAITS.physical;
     this.clock = 0;
-    this.beat = (accessible ? 1.3 : 0.78 - this.level * 0.025) * (this.trait.beat ?? 1);
-    this.lead = (1.05 + step.ins * 0.09) * (accessible ? 1.7 : 1);
+    this.count = accessible || this.level === 0 ? 12 : COUNT + Math.floor((this.level - 1) / 2) * 2;
+    this.beat = (accessible ? 1.3 : Math.max(0.54, 0.84 - this.level * 0.038)) * (this.trait.beat ?? 1);
+    this.lead = (1.06 + step.ins * 0.14 - (accessible ? 0 : this.level * 0.022)) * (accessible ? 1.7 : 1);
     const wide = accessible ? 1.9 : 1;
     this.windows = {
-      perfect: (accessible ? 0.05 : 0.034 + step.dex * 0.004 - this.level * 0.001) * wide,
-      good: (accessible ? 0.105 : 0.085 + step.dex * 0.008) * wide,
-      late: (accessible ? 0.18 : 0.15 + step.dex * 0.008) * wide
+      perfect: (accessible ? 0.05 : Math.max(0.022, 0.035 + step.dex * 0.006 - this.level * 0.0017)) * wide,
+      good: (accessible ? 0.105 : Math.max(0.058, 0.088 + step.dex * 0.012 - this.level * 0.0028)) * wide,
+      late: (accessible ? 0.18 : Math.max(0.105, 0.152 + step.dex * 0.014 - this.level * 0.0045)) * wide
     };
-    this.reach = RADIUS + (accessible ? 22 : 7);
-    this.mercy = 0.9 + step.mig * 0.22;
-    this.sting = 5.5 - step.mig;
+    this.reach = RADIUS + (accessible ? 22 : 7 + step.dex * 3);
+    this.mercy = 0.9 + step.mig * 0.35;
+    this.sting = Math.max(1.5, 5.5 - step.mig * 1.4);
     this.soul = { x: C.x, y: C.y + 120, safe: 0, trail: [] };
     this.keys = new Set();
     this.byKeys = false;
@@ -73,7 +74,7 @@ export class Orbit extends Minigame {
     let angle = this.random() * TAU;
     let turn = this.random() < 0.5 ? 1 : -1;
     let due = this.lead + 0.35;
-    for (let i = 0; i < COUNT; i++) {
+    for (let i = 0; i < this.count; i++) {
       const twin = this.trait.twins && i % 4 === 3;
       const ring = i % 5 === 2 || i % 5 === 4 ? 1 : 0;
       angle = twin ? angle + Math.PI : angle + turn * (0.85 + this.random() * 0.65);
@@ -97,7 +98,7 @@ export class Orbit extends Minigame {
       if (i < 1 || !next || this.random() > 0.58 + this.level * 0.08 + unrest) return;
       const aim = point((orb.x + next.x) / 2, (orb.y + next.y) / 2);
       const angle = this.random() * TAU;
-      const speed = (210 + this.level * 14 + unrest * 160) * (this.trait.sparkSpeed ?? 1) * (1 - this.step.wlp * 0.05);
+      const speed = (195 + this.level * 17 + unrest * 160) * (this.trait.sparkSpeed ?? 1) * (1 - this.step.wlp * 0.1);
       const travel = 330;
       const meet = orb.due + (next.due - orb.due) * 0.5;
       sparks.push({
@@ -214,15 +215,15 @@ export class Orbit extends Minigame {
     const y = this.#runeAt(slot);
     this.lit++;
     this.pulses.add("glow", BLADE.x, y, { r: perfect ? 60 : 40, color: perfect ? inks(this).gold : this.element.color });
-    if (this.lit === COUNT) this.pulses.add("flare", BLADE.x, C.y - 40, { r: 170, color: "#ffffff", life: 0.7 });
+    if (this.lit === this.count) this.pulses.add("flare", BLADE.x, C.y - 40, { r: 170, color: "#ffffff", life: 0.7 });
   }
 
   #runeAt(slot) {
-    return BLADE.top + BLADE.size * (0.64 - (slot / (COUNT - 1)) * 0.5);
+    return BLADE.top + BLADE.size * (0.64 - (slot / Math.max(1, this.count - 1)) * 0.5);
   }
 
   score() {
-    return clamp((this.values.reduce((sum, value) => sum + value, 0) / COUNT) * 100 - this.hurt * this.sting, 0, 100);
+    return clamp((this.values.reduce((sum, value) => sum + value, 0) / this.count) * 100 - this.hurt * this.sting, 0, 100);
   }
 
   #tap(target) {
@@ -283,7 +284,7 @@ export class Orbit extends Minigame {
 
   status() {
     return {
-      progress: this.values.length / COUNT,
+      progress: this.values.length / this.count,
       timeLeft: Math.max(0, this.orbs.at(-1).due - this.clock),
       label: this.combo > 1 ? t("FUF.Game.combo", { count: this.combo }) : ""
     };
@@ -344,7 +345,7 @@ export class Orbit extends Minigame {
   }
 
   #drawBlade(ctx, ink) {
-    const charge = this.lit / COUNT;
+    const charge = this.lit / this.count;
     shine(ctx, this, BLADE.x, C.y - 45, 60 + charge * 90 + Math.sin(this.clock * 3) * 4, this.element.color, 0.15 + charge * 0.6);
     this.values.forEach((value, i) => {
       if (i >= this.lit + this.values.filter(v => !v).length || !value) return;

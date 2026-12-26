@@ -1,7 +1,7 @@
 import { html, raw, t } from "../util.js";
 import { button, confirm, gem, heading } from "../ui.js";
 import * as rules from "../rules/index.js";
-import { actionBar, challengeOf, disc, equipmentList, money, nameplate, noEquipment } from "./parts.js";
+import { actionBar, challengePlan, disc, equipmentList, money, nameplate, noEquipment } from "./parts.js";
 import { askRestore } from "./enchant.js";
 import * as run from "./run.js";
 
@@ -57,10 +57,13 @@ export default {
     const { item, forge, next, risky, protect, params } = r;
     const maxed = next > MAX_LEVEL;
     const check = maxed ? { ok: false, error: t("FUF.Temper.maxed") } : rules.check("temper", params);
+    const plan = maxed
+      ? null
+      : challengePlan({ actor, core: r.ember, extras: [r.next >= RISKY, r.next === MAX_LEVEL], pick: app.state.challengePick ?? null });
     return {
       left: equipmentList(r.equipment, item),
       center: html`${disc({ forge, img: item.img, name: item.name })}${nameplate(item, forge)}${steps(item, forge)}`,
-      right: html`${heading(t("FUF.Temper.protect"))}
+      right: html`<section class="fuf-protect-card">${heading(t("FUF.Temper.protect"))}
         ${
           risky
             ? html`<div class="fuf-list" role="radiogroup" aria-label="${t("FUF.Temper.protect")}" data-roving>${PROTECTIONS.map(
@@ -74,29 +77,35 @@ export default {
                     }
                   )}</small></span></button>`
               )}</div>`
-            : html`<p class="fuf-hint">${t(maxed ? "FUF.Temper.maxed" : "FUF.Temper.safeHint")}</p>`
+            : html`<p class="fuf-safe-callout"><i class="fa-solid fa-shield-halved" inert></i><span>${t(maxed ? "FUF.Temper.maxed" : "FUF.Temper.safeHint")}</span></p>`
         }
-        ${(forge.temper.corruption ? game.user.isGM : forge.temper.level) ? button("restore", "fa-solid fa-rotate-left", t("FUF.Restore.button"), {}, { kind: "quiet", tooltip: t("FUF.Restore.hint") }) : ""}
-        <section class="fuf-danger-zone"><h3>${t("FUF.Corrupt.title")}</h3><p class="fuf-hint">${t("FUF.Corrupt.text")}</p>
-          <ol class="fuf-fates">${[1, 2, 3, 4]
-            .map(face => rules.corruptionInfo(rules.corruptionOf(face)))
-            .map(fate => html`<li><b>${fate.name}</b> ${fate.summary}</li>`)}</ol>
+        ${
+          (forge.temper.corruption ? game.user.isGM : forge.temper.level)
+            ? html`<div class="fuf-protect-foot">${button("restore", "fa-solid fa-rotate-left", t("FUF.Restore.button"), {}, { kind: "quiet", tooltip: t("FUF.Restore.hint") })}</div>`
+            : ""
+        }</section>
+        <section class="fuf-danger-zone"><div class="fuf-danger-head"><h3><i class="fa-solid fa-skull" inert></i> ${t("FUF.Corrupt.title")}</h3><span class="fuf-d4-pill">1d4</span></div><p class="fuf-hint">${t("FUF.Corrupt.text")}</p>
+          <ol class="fuf-fates">${[1, 2, 3, 4].map(face => {
+            const fate = rules.corruptionInfo(rules.corruptionOf(face));
+            const tone = ["tone-danger", "tone-soft", "tone-info", "tone-gold"][face - 1];
+            return html`<li class="${tone}"><span class="fuf-fate-die" aria-hidden="true">${face}</span><div class="fuf-fate-body"><b>${fate.name}</b><span>${fate.summary}</span></div></li>`;
+          })}</ol>
           ${
             forge.temper.corruption
-              ? html`<p class="fuf-hint">${t("FUF.Corrupt.already")}</p>`
+              ? html`<p class="fuf-corrupt-req"><i class="fa-solid fa-lock" inert></i><span>${t("FUF.Corrupt.already")}</span></p>`
               : r.dark.length
                 ? html`<div class="fuf-stack">${r.dark.map(
                     d =>
                       html`<button type="button" class="fuf-btn is-danger" data-action="corrupt" data-id="${d.item.id}">${gem(d.core, { size: 28 })}<span>${t("FUF.Corrupt.with", { core: d.item.name })}</span></button>`
                   )}</div>`
-                : html`<p class="fuf-hint tone-soft"><i class="fa-solid fa-moon" inert></i> ${t("FUF.Corrupt.need")}</p>`
+                : html`<p class="fuf-corrupt-req"><i class="fa-solid fa-moon" inert></i><span>${t("FUF.Corrupt.need")}</span></p>`
           }</section>`,
       bar: actionBar({
         actor,
         check,
         cost: maxed ? null : rules.costOf("temper", params),
         core: maxed ? null : r.ember,
-        level: maxed ? null : challengeOf(r.ember, r.next === MAX_LEVEL),
+        plan,
         direct: !maxed,
         note: t(risky ? (protect ? "FUF.Temper.noteProtected" : "FUF.Temper.noteRisky") : "FUF.Temper.noteSafe", {
           level: forge.temper.level - 1
@@ -111,20 +120,24 @@ export default {
   },
 
   actions: {
-    pickItem: (target, app) => app.set({ item: target.dataset.id, protect: null }),
+    pickItem: (target, app) => app.set({ item: target.dataset.id, protect: null, challengePick: null }),
     pickProtect: (target, app) => app.set({ protect: target.dataset.protect || null }),
     temper: (target, app) => {
-      const { params, ember, item, next } = resolve(app, app.actor);
+      const { params, ember, item, next, protect } = resolve(app, app.actor);
+      const plan = challengePlan({ actor: app.actor, core: ember, extras: [next >= RISKY, next === MAX_LEVEL], pick: app.state.challengePick ?? null });
       return run.forge(app, {
         core: ember,
-        level: challengeOf(ember, next === MAX_LEVEL),
+        level: plan.level,
+        plan,
+        fabulaSpent: protect === "fabula" ? 1 : 0,
         title: t("FUF.Temper.playing", { item: item.name, level: next }),
         commit: result => rules.temper({ ...params, result })
       });
     },
     train: (target, app) => {
       const { ember, item, next } = resolve(app, app.actor);
-      return run.train(app, { core: ember, level: challengeOf(ember, next === MAX_LEVEL), title: item.name, view: { item } });
+      const plan = challengePlan({ actor: app.actor, core: ember, extras: [next >= RISKY, next === MAX_LEVEL], pick: app.state.challengePick ?? null });
+      return run.train(app, { core: ember, level: plan.level, plan, title: item.name, view: { item } });
     },
     direct: (target, app) => {
       const { params } = resolve(app, app.actor);
@@ -144,9 +157,11 @@ export default {
       );
       if (!sure) return;
       const seed = rules.readCore(core);
+      const plan = challengePlan({ actor, core: seed, extras: [true, true, seed.tier >= 4] });
       return run.forge(app, {
         core: seed,
-        level: challengeOf(seed, true),
+        level: plan.level,
+        plan,
         title: t("FUF.Corrupt.playing", { item: item.name }),
         commit: result => rules.corrupt({ ...params, result })
       });

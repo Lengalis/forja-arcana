@@ -1,5 +1,7 @@
+const clampByte = c => Math.max(0, Math.min(255, Math.round(c)));
 export const rgb = value => [1, 3, 5].map(i => parseInt(value.slice(i, i + 2), 16));
-export const hex = channels => `#${channels.map(c => Math.round(c).toString(16).padStart(2, "0")).join("")}`;
+export const hex = channels => `#${channels.map(c => clampByte(c).toString(16).padStart(2, "0")).join("")}`;
+export const rgbTriplet = channels => channels.map(clampByte).join(" ");
 export const mix = (a, b, amount) => a.map((c, i) => c + (b[i] - c) * amount);
 
 export function luminance(channels) {

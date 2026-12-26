@@ -21,28 +21,32 @@ const OPPOSITES = {
   poison: "bolt",
   physical: "light"
 };
-const WORTH = { perfect: 1, good: 0.58, late: 0.25, miss: 0 };
+const WORTH = { perfect: 1, good: 0.56, late: 0.22, miss: 0 };
 // quanto da nota vem da maior sequência sem erro
-const STREAK = 12;
+const STREAK = 16;
 
 // Oito tempos por compasso. L/R batida, B as duas, l/r seguido de traços = nota longa.
 // Fora o B nunca pede as duas mãos, dá pra jogar só no mouse.
 const BARS = {
-  easy: ["L.R.L.R.", "L.L.R.R.", "L...R.L.", "L.R...B."],
-  steady: ["L.LR..R.", "l--.R.R.", "L.R.LR..", "B...L.R.", "R.L-.LR."],
-  hard: ["LR.L.RL.", "l---R.LR", "L.LRB...", "B.L.B.R.", "LRL.RLR."],
-  wild: ["LRLR.LRL", "LLRRL.RL", "B.LRB.LR", "LRLRLR.B", "RRL.LLRL", "l--RLRL."]
+  easy: ["L.R.L.R.", "L.L.R.R.", "L.R.L.B.", "L.R..LB."],
+  steady: ["L.LR.LR.", "l--.R.LR", "L.R.LRB.", "B.L.R.LR", "R.l-.LR."],
+  hard: ["LR.L.RLB", "l--RR.LR", "L.LRB.RL", "B.LRB.RL", "LRL.RLR."],
+  wild: ["LRLR.LRL", "LLRRL.RL", "B.LRB.LR", "LRLRLR.B", "RRL.LLRL", "l--RLRLB", "LRB.RLB."],
+  brutal: ["LRLRBLRL", "B.LRLR.B", "l--Rr--L", "LLRRLRLB", "B.B.LRLR", "l-R.r-LB", "RLRLB.LR", "LRLB.RLB"]
 };
 const PLANS = [
-  ["easy", "steady", "steady", "hard", "steady", "hard", "hard", "hard"],
-  ["steady", "steady", "hard", "hard", "steady", "hard", "wild", "hard"],
-  ["steady", "hard", "hard", "wild", "hard", "hard", "wild", "wild"],
+  ["easy", "easy", "steady", "easy", "steady", "steady", "hard"],
+  ["easy", "steady", "steady", "hard", "steady", "hard", "hard", "wild"],
+  ["steady", "hard", "hard", "steady", "hard", "wild", "hard", "wild"],
   ["steady", "hard", "wild", "hard", "wild", "hard", "wild", "wild", "wild"],
-  ["hard", "wild", "hard", "wild", "wild", "hard", "wild", "wild", "wild", "wild"]
+  ["hard", "wild", "hard", "wild", "wild", "hard", "wild", "brutal", "wild", "brutal"],
+  ["hard", "wild", "brutal", "wild", "brutal", "wild", "brutal", "wild", "brutal", "brutal"],
+  ["wild", "brutal", "wild", "brutal", "brutal", "wild", "brutal", "brutal", "brutal", "brutal", "brutal"],
+  ["brutal", "wild", "brutal", "brutal", "brutal", "brutal", "wild", "brutal", "brutal", "brutal", "brutal", "brutal"]
 ];
 // compassos que disparam: tudo aperta sem aviso
-const SURGES = [0, 1, 1, 2, 3];
-const SURGE = 0.82;
+const SURGES = [0, 0, 1, 2, 2, 3, 4, 5];
+const SURGE = 0.78;
 
 const TRAITS = {
   physical: {},
@@ -67,17 +71,17 @@ export class Dual extends Minigame {
     this.keysOf = [core.element, OPPOSITES[core.element] ?? "light"];
     this.pair = [this.element, ELEMENTS[this.keysOf[1]]];
     this.clock = 0;
-    this.lead = (1.2 - this.level * 0.05 + step.ins * 0.08) * (accessible ? 1.7 : 1);
+    this.lead = Math.max(0.64, 1.12 - this.level * 0.055 + step.ins * 0.1) * (accessible ? 1.7 : 1);
     const wide = accessible ? 2 : 1;
     this.windows = {
-      perfect: (accessible ? 0.045 : 0.032 + step.dex * 0.003 - this.level * 0.0015) * wide,
-      good: (accessible ? 0.09 : 0.066 + step.dex * 0.006) * wide,
-      late: (accessible ? 0.135 : 0.1 + step.dex * 0.006) * wide
+      perfect: (accessible ? 0.045 : Math.max(0.021, 0.031 + step.dex * 0.0045 - this.level * 0.0014)) * wide,
+      good: (accessible ? 0.09 : Math.max(0.048, 0.064 + step.dex * 0.009 - this.level * 0.0022)) * wide,
+      late: (accessible ? 0.135 : Math.max(0.078, 0.096 + step.dex * 0.011 - this.level * 0.0024)) * wide
     };
-    this.grip = 0.1 + step.wlp * 0.05 + (accessible ? 0.25 : 0);
-    // VIG: erros que ainda contam metade
+    this.grip = 0.08 + step.wlp * 0.08 + (accessible ? 0.25 : 0);
+    // VIG: erros amortecidos em atraso (1 por degrau acima de d6)
     this.guard = step.mig;
-    this.tempo = (accessible ? 82 : 142 + this.level * 11) * (this.trait.tempo ?? 1);
+    this.tempo = (accessible ? 82 : (144 + this.level * 13.5) * (1 - step.dex * 0.03)) * (this.trait.tempo ?? 1);
     this.values = [];
     this.strays = 0;
     this.combo = 0;
@@ -86,6 +90,7 @@ export class Dual extends Minigame {
     this.press = [0, 0];
     this.held = [false, false];
     this.flames = [0, 0];
+    this.surgeFlash = 0;
     this.pulses = new Pulses();
     this.notes = this.#compose();
     this.total = this.notes.filter(note => !note.rotten).length;
@@ -96,7 +101,7 @@ export class Dual extends Minigame {
     const notes = [];
     const beat = 30 / this.tempo;
     let at = this.lead + 0.3;
-    const plan = PLANS[this.level];
+    const plan = PLANS[Math.min(this.level, PLANS.length - 1)];
     const surges = this.#surgesOf(plan.length);
     this.beats = [];
     this.surges = [];
@@ -122,15 +127,16 @@ export class Dual extends Minigame {
 
   #surgesOf(bars) {
     const out = new Set();
-    if (!this.accessible) while (out.size < SURGES[this.level]) out.add(2 + Math.floor(this.random() * (bars - 2)));
+    const target = Math.min(SURGES[Math.min(this.level, SURGES.length - 1)] ?? 0, Math.max(0, bars - 2));
+    if (!this.accessible) while (out.size < target) out.add(2 + Math.floor(this.random() * (bars - 2)));
     return out;
   }
 
   #season(notes) {
-    const unrest = this.core.instability * (1 - this.step.wlp * 0.2);
+    const unrest = this.core.instability * (1 - this.step.wlp * 0.28);
     const lonely = () =>
       notes.filter(
-        note => !note.length && !note.swap && !note.rotten && notes.every(other => other === note || Math.abs(other.due - note.due) > 0.02)
+        note => !note.length && !note.swap && !note.rotten && !note.blink && notes.every(other => other === note || Math.abs(other.due - note.due) > 0.02)
       );
     const some = (count, apply) => {
       for (let i = 0; i < count; i++) {
@@ -139,18 +145,66 @@ export class Dual extends Minigame {
       }
     };
     some(this.trait.doubles ?? 0, note => notes.push({ ...note, lane: 1 - note.lane }));
-    if (!this.accessible) some((this.trait.swaps ?? 0) + 1 + this.level + Math.round(unrest * 6), note => (note.swap = true));
-    // nota podre entra num tempo vago, não pode bater
-    for (let i = 0; i < (this.trait.rotten ?? 0) + (this.accessible ? 0 : 1 + this.level); i++) {
-      const k = 3 + Math.floor(this.random() * (notes.length - 6));
-      const [a, b] = notes.toSorted((x, y) => x.due - y.due).slice(k, k + 2);
-      if (b.due - a.due > 0.3 && !a.length)
-        notes.push({ due: (a.due + b.due) / 2, lane: Math.floor(this.random() * 2), length: 0, value: null, rotten: true });
+    if (!this.accessible) {
+      some((this.trait.swaps ?? 0) + Math.floor(this.level * 1.35) + Math.round(unrest * 6), note => (note.swap = true));
+      // notas fantasma somem na descida a partir de Fornalha (nível 3)
+      if (this.level >= 3) some(Math.floor((this.level - 1) * 1.5) + Math.round(unrest * 4), note => (note.blink = true));
+      // armadilha na pista oposta de uma nota isolada: pune apertar os dois lados sem ler
+      if (this.level >= 2) {
+        const traps = Math.max(2, (this.level - 1) * 2 + 1);
+        const safeGap = this.windows.late + 0.025;
+        const candidates = this.#shuffle(lonely().slice(3));
+        let placed = 0;
+        for (const host of candidates) {
+          if (placed >= traps) break;
+          const opp = 1 - host.lane;
+          const busy = notes.some(
+            other =>
+              other.lane === opp &&
+              (Math.abs(other.due - host.due) <= safeGap ||
+                (other.length > 0 && host.due >= other.due - safeGap && host.due <= other.due + other.length + safeGap))
+          );
+          if (!busy) {
+            notes.push({ due: host.due, lane: opp, length: 0, value: null, rotten: true });
+            placed++;
+          }
+        }
+      }
     }
+    // nota podre entra num tempo vago, não pode bater (Centelha só tem se for Veneno)
+    const gapRotten = (this.trait.rotten ?? 0) + (this.accessible || this.level === 0 ? 0 : 1 + Math.floor(this.level * 1.3));
+    const minGap = Math.max(0.18, this.windows.late * 2.1);
+    const safeGap = this.windows.late + 0.025;
+    for (let i = 0; i < gapRotten; i++) {
+      const sorted = notes.toSorted((x, y) => x.due - y.due);
+      let placed = false;
+      for (let tries = 0; tries < 16 && !placed; tries++) {
+        const k = 3 + Math.floor(this.random() * Math.max(1, sorted.length - 6));
+        const [a, b] = sorted.slice(k, k + 2);
+        if (!a || !b || a.length || b.due - a.due <= minGap) continue;
+        const due = (a.due + b.due) / 2;
+        const lane = Math.floor(this.random() * 2);
+        const busy = notes.some(other => other.lane === lane && Math.abs(other.due - due) <= safeGap);
+        if (!busy) {
+          notes.push({ due, lane, length: 0, value: null, rotten: true });
+          placed = true;
+        }
+      }
+    }
+  }
+
+  #shuffle(list) {
+    const out = [...list];
+    for (let i = out.length - 1; i > 0; i--) {
+      const k = Math.floor(this.random() * (i + 1));
+      [out[i], out[k]] = [out[k], out[i]];
+    }
+    return out;
   }
 
   update(dt) {
     this.clock += dt;
+    this.surgeFlash = Math.max(0, this.surgeFlash - dt * 1.4);
     for (const lane of [0, 1]) {
       this.press[lane] = Math.max(0, this.press[lane] - dt * 5);
       this.flames[lane] = Math.max(0, this.flames[lane] - dt * 2.6);
@@ -176,9 +230,10 @@ export class Dual extends Minigame {
 
   #surge() {
     this.surges.shift();
+    this.surgeFlash = 1;
     this.sound?.play("warn");
     for (const lane of [0, 1])
-      this.pulses.add("ring", MID + this.#side(lane) * LANE.center, LINE, { r: 120, color: this.palette.danger, width: 6, life: 0.6 });
+      this.pulses.add("ring", MID + this.#side(lane) * LANE.center, LINE, { r: 125, color: this.palette.danger, width: 6, life: 0.6 });
   }
 
   #settle(note, kept) {
@@ -237,7 +292,7 @@ export class Dual extends Minigame {
   }
 
   score() {
-    const cost = this.accessible ? 0 : Math.min(14, Math.max(0, this.strays - 1) * 1.5);
+    const cost = this.accessible ? 0 : Math.min(20, Math.max(0, this.strays - 1) * 2.2);
     const streak = this.accessible ? this.#charge : this.best / this.total;
     return clamp(this.#charge * (100 - STREAK) + streak * STREAK - cost, 0, 100);
   }
@@ -326,6 +381,13 @@ export class Dual extends Minigame {
       layer(this, "road", c => this.#paintRoad(c, ink))
     );
     this.#drawBeats(ctx, ink);
+    if (this.surgeFlash > 0.02) {
+      ctx.save();
+      ctx.strokeStyle = fade(this.palette.danger, this.surgeFlash * 0.55);
+      ctx.lineWidth = 10;
+      ctx.strokeRect(5, 5, STAGE.w - 10, STAGE.h - 10);
+      ctx.restore();
+    }
     for (const lane of [0, 1]) this.#drawPad(ctx, lane, ink);
     for (const note of this.notes.toReversed()) this.#drawNote(ctx, note, ink);
     stamp(
@@ -506,7 +568,7 @@ export class Dual extends Minigame {
   // vento balança, swap troca de pista no meio
   #across(note, z) {
     const home = this.#side(note.lane) * LANE.center;
-    if (note.swap) return lerp(-home, home, easeInOut((z - 0.3) / 0.36));
+    if (note.swap) return lerp(-home, home, easeInOut((z - 0.34) / 0.34));
     if (!this.trait.sway) return home;
     return home + Math.sin(z * 9 + note.due * 5) * this.trait.sway * clamp((1 - z) * 4, 0, 1) * 2;
   }
@@ -520,15 +582,32 @@ export class Dual extends Minigame {
     if (note.sustain) return;
     const at = this.#project(this.#across(note, z), z);
     const size = 80 * at.k * (note.rotten ? 0.92 : 1);
+    const blinkFade = note.blink
+      ? z < 0.48
+        ? 1
+        : z < 0.92
+          ? clamp(1 - (z - 0.48) * 3.1, 0.1, 1)
+          : lerp(0.1, 0.36, clamp((z - 0.92) / 0.1, 0, 1))
+      : 1;
     ctx.save();
-    ctx.globalAlpha = Math.min(1, z * 6) * (missed ? 0.3 : 1) * (this.trait.veiled ? clamp(1 - (z - 0.62) * 4, 0.24, 1) : 1);
-    if (note.swap && z < 0.7) this.#drawCrossing(ctx, note, z, ink);
+    ctx.globalAlpha =
+      Math.min(1, z * 6) * (missed ? 0.3 : 1) * (this.trait.veiled ? clamp(1 - (z - 0.62) * 4, 0.24, 1) : 1) * blinkFade;
+    if (note.swap && z < 0.72) this.#drawCrossing(ctx, note, z, ink);
     ctx.fillStyle = fade("#000000", ink.light ? 0.2 : 0.45);
     ctx.beginPath();
     ctx.ellipse(at.x, at.y + size * 0.4, size * 0.34, size * 0.1, 0, 0, TAU);
     ctx.fill();
     if (!missed) shine(ctx, this, at.x, at.y, size * 0.85, note.rotten ? "#8a2fc4" : color.color, 0.6);
     ctx.drawImage(note.rotten ? this.#rottenSprite() : this.#noteSprite(note.lane, ink), at.x - size / 2, at.y - size / 2, size, size);
+    if (note.blink && !missed && z < 0.62) {
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = fade(ink.light ? "#1d4ed8" : "#e0f2fe", clamp(1 - (z - 0.35) * 3.5, 0, 0.95));
+      ctx.lineWidth = Math.max(1.5, 2.6 * at.k);
+      disc(ctx, at.x, at.y, size * 0.46);
+      ctx.stroke();
+      ctx.restore();
+    }
     ctx.restore();
   }
 

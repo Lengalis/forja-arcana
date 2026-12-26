@@ -1,3 +1,5 @@
+import { MODULE_ID, NAMING_MODES, SETTINGS } from "./constants.js";
+
 export const escapeHTML = value =>
   String(value ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
@@ -11,7 +13,42 @@ const render = value => {
 // escapa tudo que entra, menos outro html``
 export const html = (parts, ...values) => raw(parts.reduce((out, part, i) => out + render(values[i - 1]) + part));
 
-export const t = (key, data) => (data ? game.i18n.format(key, data) : game.i18n.localize(key));
+// prefixos redirecionados para FUF.Immersion.* quando o Modo Imersão está ativo
+const IMMERSION_PREFIXES = [
+  ["FUF.Grimoire.pantheon.", "FUF.Immersion.pantheon."],
+  ["FUF.Rules.Word.", "FUF.Immersion.Word."],
+  ["FUF.Rules.Lore.", "FUF.Immersion.Lore."],
+  ["FUF.Rules.WordBrief.", "FUF.Immersion.WordBrief."],
+  ["FUF.Rules.Rite.", "FUF.Immersion.Rite."]
+];
+
+export function namingMode() {
+  try {
+    return game.settings?.get?.(MODULE_ID, SETTINGS.NAMING_MODE) === NAMING_MODES.REFERENCE
+      ? NAMING_MODES.REFERENCE
+      : NAMING_MODES.IMMERSION;
+  } catch {
+    return NAMING_MODES.IMMERSION;
+  }
+}
+
+const hasI18nKey = key => (typeof game.i18n?.has === "function" ? game.i18n.has(key) : game.i18n?.localize?.(key) !== key);
+
+function resolveKey(key) {
+  if (namingMode() !== NAMING_MODES.IMMERSION || typeof key !== "string") return key;
+  for (const [from, to] of IMMERSION_PREFIXES) {
+    if (!key.startsWith(from)) continue;
+    const alt = to + key.slice(from.length);
+    if (hasI18nKey(alt)) return alt;
+    break;
+  }
+  return key;
+}
+
+export const t = (key, data) => {
+  const k = resolveKey(key);
+  return data ? game.i18n.format(k, data) : game.i18n.localize(k);
+};
 
 export const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 export const clone = value => foundry.utils.deepClone(value);

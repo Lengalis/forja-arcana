@@ -35,11 +35,12 @@ const TRAITS = {
   poison: { alarms: 1, alarmCost: 1.5 }
 };
 const LEAKS = 3;
-const PAY = { arrive: 46, stars: 24, early: 30, leak: 12, alarm: 12 };
-// curto: a peça avisa, trava por um tempo e volta
-const SHORT = { every: [6, 5, 4.2, 3.6, 3], warn: 1.1, hold: [2, 2.3, 2.6, 2.9, 3.2] };
-const GUSTS = [8, 6.5, 5.4, 4.6, 3.8];
-const FROZEN = [1, 2, 3, 4, 5];
+const PAY = { arrive: 44, stars: 24, early: 32, leak: 15, alarm: 15 };
+// curto: a peça avisa, trava por um tempo e volta (0 Centelha .. 7 Apoteose)
+const SHORT = { every: [6.5, 5.0, 4.2, 3.5, 2.9, 2.4, 2.0, 1.7], warn: 0.95, hold: [1.6, 2.0, 2.3, 2.6, 3.0, 3.3, 3.6, 4.0] };
+const GUSTS = [8.2, 6.2, 5.2, 4.4, 3.7, 3.1, 2.6, 2.2];
+const FROZEN = [0, 1, 2, 3, 4, 5, 6, 7];
+const COUPLED = [0, 0, 0, 1, 1, 2, 2, 3];
 
 export class Circuit extends Minigame {
   static id = "circuit";
@@ -49,10 +50,10 @@ export class Circuit extends Minigame {
   setup() {
     const { step, core, accessible } = this;
     this.trait = TRAITS[core.element] ?? TRAITS.physical;
-    this.unrest = core.instability * (1 - step.wlp * 0.18);
+    this.unrest = core.instability * (1 - step.wlp * 0.28);
     this.clock = 0;
-    this.speed = (accessible ? 0.47 : 0.62 + this.level * 0.06) * (this.trait.speed ?? 1) * (1 - step.wlp * 0.07) * (accessible ? 0.7 : 1);
-    this.grace = (accessible ? 6.4 : 8 - this.level * 0.6) + step.mig * 0.6 + (this.trait.grace ?? 0);
+    this.speed = (accessible ? 0.47 : 0.72 + this.level * 0.105) * (this.trait.speed ?? 1) * (1 - step.wlp * 0.1) * (accessible ? 0.7 : 1);
+    this.grace = (accessible ? 6.4 : Math.max(2.0, 6.0 - this.level * 0.5)) + step.mig * 0.9 + step.ins * 0.75 + (this.trait.grace ?? 0);
     this.graceTotal = this.grace;
     this.leaks = 0;
     this.alarmsHit = 0;
@@ -63,10 +64,14 @@ export class Circuit extends Minigame {
     this.passed = [];
     this.hover = null;
     this.cursor = null;
-    this.gustEvery = Math.min(this.trait.gust ?? Infinity, GUSTS[this.level] * (1 - this.unrest * 0.5));
+    this.gustEvery = Math.min(
+      this.trait.gust ?? Infinity,
+      GUSTS[Math.min(this.level, GUSTS.length - 1)] * (1 - this.unrest * 0.4) * (1 + step.wlp * 0.12)
+    );
     this.gust = this.gustEvery;
-    this.short = null;
-    this.shortIn = SHORT.every[this.level];
+    this.shorts = [];
+    this.maxShorts = accessible || this.level === 0 ? 0 : this.level >= 5 ? 2 : 1;
+    this.shortIn = SHORT.every[Math.min(this.level, SHORT.every.length - 1)];
     this.pulses = new Pulses();
     this.#build();
     this.#trace();
@@ -74,7 +79,7 @@ export class Circuit extends Minigame {
 
   // passeio aleatório sem repetir casa, sorteia até servir
   #walk() {
-    const least = (this.trait.length ?? 9) + (this.accessible ? 0 : 1 + Math.ceil(this.level / 2));
+    const least = Math.min(13, (this.trait.length ?? 9) + (this.accessible ? 0 : 1 + Math.ceil(this.level * 0.6)));
     for (;;) {
       const cells = [{ q: -3, r: 0 }];
       const seen = new Set([keyOf(-3, 0)]);
@@ -121,8 +126,9 @@ export class Circuit extends Minigame {
     // cliques que faltam pra solução, a pressa é medida por eles
     this.effort = 0;
     const solved = new Set();
-    // AST: peças que já vêm certas
-    while (solved.size < this.step.ins) solved.add(Math.floor(this.random() * this.solution.length));
+    // AST + DES alta: várias peças do caminho já vêm alinhadas
+    const preSolved = Math.min(this.solution.length - 2, this.step.ins * 2 + (this.step.dex >= 3 ? 1 : 0));
+    while (solved.size < preSolved) solved.add(Math.floor(this.random() * this.solution.length));
     const most = this.step.dex >= 2 ? 2 : 3;
     this.solution.forEach(({ q, r, from, to }, i) => {
       const cell = this.cells.get(keyOf(q, r));
@@ -149,13 +155,35 @@ export class Circuit extends Minigame {
         cell.star = true;
     }
     this.starCount = inner.filter(cell => cell.star).length;
-    const alarms = Math.max(1, 3 + (this.trait.alarms ?? 0) + Math.round(this.unrest * 4) - Math.floor((this.step.ins + 1) / 2));
+    const alarms = Math.max(1, 3 + (this.trait.alarms ?? 0) + Math.round(this.unrest * 4) - this.step.ins);
     const blocks = this.trait.blocks ?? 3;
     spare.slice(0, alarms).forEach(cell => (cell.alarm = true));
     spare.slice(alarms, alarms + blocks).forEach(cell => (cell.state = "blocked"));
     const plain = inner.filter(cell => !cell.star);
-    plain.slice(0, (this.trait.frozen ?? 0) + (this.accessible ? 0 : FROZEN[this.level])).forEach(cell => (cell.frozen = true));
-    this.effort += inner.filter(cell => cell.frozen).length;
+    const frozenCount = (this.trait.frozen ?? 0) + (this.accessible ? 0 : FROZEN[Math.min(this.level, FROZEN.length - 1)]);
+    const thickCount = this.accessible || this.level < 4 ? 0 : Math.min(3, this.level - 3);
+    plain.slice(0, frozenCount).forEach((cell, i) => (cell.frozen = i < thickCount ? 2 : 1));
+    this.effort += inner.reduce((sum, cell) => sum + (cell.frozen || 0), 0);
+    // canos acoplados (mestre -> escravo): girar o mestre também gira o parceiro, mas girar o parceiro move só ele
+    const coupleCount = this.accessible ? 0 : COUPLED[Math.min(this.level, COUPLED.length - 1)];
+    if (coupleCount > 0) {
+      const pool = this.#shuffle(inner.filter(cell => !cell.frozen));
+      const used = new Set();
+      let made = 0;
+      for (const master of pool) {
+        if (made >= coupleCount) break;
+        if (used.has(master)) continue;
+        const partner =
+          pool.find(other => other !== master && !used.has(other) && Math.hypot(other.x - master.x, other.y - master.y) <= WIDTH * 2.35) ??
+          pool.find(other => other !== master && !used.has(other));
+        if (!partner) break;
+        master.coupled = partner;
+        partner.coupledBy = master;
+        used.add(master);
+        used.add(partner);
+        made++;
+      }
+    }
     this.#shuffle([...inner, ...spare.slice(alarms + blocks)])
       .slice(0, this.trait.veiled ?? 0)
       .forEach(cell => (cell.veil = 1));
@@ -208,8 +236,8 @@ export class Circuit extends Minigame {
 
   #close() {
     this.closed = true;
-    const brisk = 2.2 + this.effort * 0.23;
-    this.early = clamp(1 - (this.clock - brisk) / (brisk * 1.4), 0, 1);
+    const brisk = 1.5 + this.effort * (0.165 + this.step.ins * 0.025);
+    this.early = clamp(1 - (this.clock - brisk) / (brisk * 1.15), 0, 1);
     if (this.accessible) return;
     this.sound?.play("perfect", { combo: 4 });
     for (const { cell } of this.live) this.pulses.add("ring", cell.x, cell.y, { r: 34, color: inks(this).gold, width: 3 });
@@ -347,36 +375,49 @@ export class Circuit extends Minigame {
 
   #spark(dt) {
     if (this.accessible) return;
-    if (this.short && (this.short.left -= dt) <= 0) {
-      if (this.short.live) {
-        this.short = null;
-        this.shortIn = SHORT.every[this.level];
+    const lvl = Math.min(this.level, SHORT.every.length - 1);
+    for (let i = this.shorts.length - 1; i >= 0; i--) {
+      const s = this.shorts[i];
+      if ((s.left -= dt) > 0) continue;
+      if (s.live) {
+        this.shorts.splice(i, 1);
+        this.shortIn = Math.min(this.shortIn, SHORT.every[lvl] * 0.6);
       } else {
-        Object.assign(this.short, { live: true, left: SHORT.hold[this.level] });
+        Object.assign(s, { live: true, left: SHORT.hold[lvl] });
         this.sound?.play("warn");
-        this.burst(this.short.cell.x, this.short.cell.y, { color: "#ff5a3a", count: 12, speed: 150 });
+        this.burst(s.cell.x, s.cell.y, { color: "#ff5a3a", count: 12, speed: 150 });
       }
     }
-    if (this.short || (this.shortIn -= dt) > 0) return;
+    if (this.shorts.length >= this.maxShorts || (this.shortIn -= dt) > 0) return;
     // de preferência no caminho que o jogador ainda precisa arrumar
-    const open = [...this.cells.values()].filter(cell => this.#free(cell) && cell !== this.hover);
+    const taken = new Set(this.shorts.map(s => s.cell));
+    const open = [...this.cells.values()].filter(cell => this.#free(cell) && cell !== this.hover && !taken.has(cell));
     const wanted = open.filter(cell => cell.path);
-    const pool = wanted.length && this.random() < 0.7 ? wanted : open;
-    if (pool.length) this.short = { cell: pool[Math.floor(this.random() * pool.length)], live: false, left: SHORT.warn };
+    const pool = wanted.length && this.random() < 0.72 ? wanted : open;
+    if (pool.length) {
+      this.shorts.push({ cell: pool[Math.floor(this.random() * pool.length)], live: false, left: SHORT.warn });
+      this.shortIn = SHORT.every[lvl];
+    }
   }
 
   #jammed(cell) {
-    return this.short?.live && this.short.cell === cell;
+    return this.shorts.some(s => s.live && s.cell === cell);
   }
 
   #free(cell) {
     return cell && cell.state === "open" && !this.passed.includes(cell) && this.pulse?.cell !== cell && !this.done;
   }
 
-  #spin(cell, way) {
+  #spin(cell, way, propagate = true) {
     cell.turn = (cell.turn + way + 6) % 6;
     cell.spin = way;
     cell.spunAt = this.clock;
+    if (propagate && cell.coupled && this.#free(cell.coupled) && !cell.coupled.frozen && !this.#jammed(cell.coupled)) {
+      cell.coupled.turn = (cell.coupled.turn + way + 6) % 6;
+      cell.coupled.spin = way;
+      cell.coupled.spunAt = this.clock;
+      this.pulses.add("ring", cell.coupled.x, cell.coupled.y, { r: 28, color: inks(this).gold, width: 2.5, life: 0.3 });
+    }
     this.#trace();
   }
 
@@ -388,10 +429,10 @@ export class Circuit extends Minigame {
     }
     if (this.shaken === cell) this.shaken = null;
     cell.seen = true;
-    if (cell.frozen) {
-      cell.frozen = false;
+    if (cell.frozen > 0) {
+      cell.frozen--;
       this.sound?.play("strike");
-      this.burst(cell.x, cell.y, { color: "#dcf3ff", count: 14, speed: 160, gravity: 300 });
+      this.burst(cell.x, cell.y, { color: cell.frozen > 0 ? "#8fd3ff" : "#dcf3ff", count: cell.frozen > 0 ? 10 : 16, speed: 160, gravity: 300 });
       return;
     }
     this.sound?.play("tap");
@@ -487,11 +528,12 @@ export class Circuit extends Minigame {
       layer(this, "board", c => this.#paintBoard(c, ink))
     );
     for (const cell of this.cells.values()) if (cell.state === "open") this.#drawPipe(ctx, cell, ink);
+    this.#drawCouplings(ctx, ink);
     this.#drawEnergy(ctx, ink);
     for (const cell of this.cells.values()) this.#drawMark(ctx, cell, ink);
     this.#drawEnds(ctx, ink);
     if (this.pulse && !this.done) this.#drawPulse(ctx, ink);
-    if (this.short) this.#drawShort(ctx);
+    for (const short of this.shorts) this.#drawShort(ctx, short);
     this.#drawHover(ctx, ink);
     this.pulses.draw(ctx);
     hint(ctx, this, 391);
@@ -651,13 +693,59 @@ export class Circuit extends Minigame {
     run(full, ink.light ? "#ffffff" : this.element.glow, 6, 1);
   }
 
+  #drawCouplings(ctx, ink) {
+    const color = ink.light ? "#0b7285" : "#66e3ff";
+    for (const cell of this.cells.values()) {
+      if (!cell.coupled || !this.#free(cell)) continue;
+      const to = cell.coupled;
+      const active = this.hover === cell;
+      ctx.save();
+      ctx.strokeStyle = fade(color, active ? 0.95 : 0.48);
+      ctx.lineWidth = active ? 3 : 1.8;
+      ctx.setLineDash([4, 5]);
+      ctx.lineDashOffset = -this.clock * 24;
+      ctx.beginPath();
+      ctx.moveTo(cell.x, cell.y);
+      ctx.lineTo(to.x, to.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      const angle = Math.atan2(to.y - cell.y, to.x - cell.x);
+      const mid = point((cell.x + to.x) / 2, (cell.y + to.y) / 2);
+      ctx.translate(mid.x, mid.y);
+      ctx.rotate(angle);
+      ctx.fillStyle = fade(color, active ? 1 : 0.72);
+      ctx.beginPath();
+      ctx.moveTo(6, 0);
+      ctx.lineTo(-4, -4.5);
+      ctx.lineTo(-4, 4.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+      if (active && this.#free(to)) {
+        ctx.save();
+        ctx.strokeStyle = fade(color, 0.9);
+        ctx.lineWidth = 2.6;
+        polygon(ctx, to.x, to.y, SIZE - 4, 6);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+  }
+
   #drawMark(ctx, cell, ink) {
-    if (cell.frozen) {
-      ctx.fillStyle = "#bfe6ffb8";
+    if (cell.frozen > 0) {
+      const thick = cell.frozen >= 2;
+      ctx.fillStyle = thick ? "#7ecbffd9" : "#bfe6ffb8";
       polygon(ctx, cell.x, cell.y, SIZE - 5, 6);
       ctx.fill();
+      if (thick) {
+        ctx.strokeStyle = "#1b74b8";
+        ctx.lineWidth = 2.6;
+        polygon(ctx, cell.x, cell.y, SIZE - 11, 6);
+        ctx.stroke();
+      }
       ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = 1.4;
+      ctx.lineWidth = thick ? 2 : 1.4;
       ctx.beginPath();
       for (let i = 0; i < 6; i++)
         jag(
@@ -770,10 +858,11 @@ export class Circuit extends Minigame {
     ctx.fill();
   }
 
-  #drawShort(ctx) {
-    const { cell, live, left } = this.short;
+  #drawShort(ctx, short) {
+    const { cell, live, left } = short;
     const { x, y } = cell;
     const { danger } = this.palette;
+    const lvl = Math.min(this.level, SHORT.hold.length - 1);
     const flicker = Math.floor(this.clock * 16);
     shine(ctx, this, x, y, live ? 60 : 44, danger, live ? 0.85 : 0.4 + 0.3 * Math.sin(this.clock * 18));
     ctx.save();
@@ -796,7 +885,7 @@ export class Circuit extends Minigame {
         jag(ctx, point(x - reach.x, y - reach.y), point(x + reach.x, y + reach.y), flicker + i, 7, 5);
       }
       ctx.stroke();
-      dial(ctx, x, y, SIZE - 14, left / SHORT.hold[this.level], danger, fade(this.palette.field, 0.6), 4);
+      dial(ctx, x, y, SIZE - 14, left / SHORT.hold[lvl], danger, fade(this.palette.field, 0.6), 4);
     }
     ctx.restore();
   }

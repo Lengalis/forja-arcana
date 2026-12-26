@@ -4,7 +4,7 @@
 
 Módulo de Foundry VTT para Fabula Ultima. O mestre extrai o núcleo do bicho derrotado, o jogador leva para a forja e um minigame decide se o item sai lendário ou se o núcleo racha na mão.
 
-![Foundry VTT v13](https://img.shields.io/badge/Foundry_VTT-v13-e76f51) ![Fabula Ultima](https://img.shields.io/badge/sistema-Fabula_Ultima-7aa2f7) ![Versão 1.2.0](https://img.shields.io/badge/versão-1.2.0-9b6dd6)
+![Foundry VTT v13](https://img.shields.io/badge/Foundry_VTT-v13-e76f51) ![Fabula Ultima](https://img.shields.io/badge/sistema-Fabula_Ultima-7aa2f7) ![Versão 1.3.0](https://img.shields.io/badge/versão-1.3.0-9b6dd6)
 
 ## Como funciona
 
@@ -18,7 +18,7 @@ Módulo de Foundry VTT para Fabula Ultima. O mestre extrai o núcleo do bicho de
 | | |
 |---|---|
 | **Encantar** | Prender núcleos nos engastes do equipamento |
-| **Criar** | Fazer um item novo a partir de uma base comum |
+| **Criar** | Fazer um item novo a partir de uma base comum, montar uma arma personalizada ou forjar um equipamento dos livros |
 | **Fundir** | Misturar dois núcleos. Se forem iguais, pode dar Acidente, e nem sempre isso é ruim |
 | **Temperar** | Subir o item até +5. A partir do +4, falhar pode custar um nível |
 | **Corromper** | Rolar 1d4 e aceitar o que o abismo mandar. Não tem volta |
@@ -28,25 +28,31 @@ Módulo de Foundry VTT para Fabula Ultima. O mestre extrai o núcleo do bicho de
 
 Quanto maior a nota, melhor a qualidade. Só que as melhores vão se abrindo com o nível do personagem:
 
-| Qualidade | Nota | Nível |
+| Qualidade | Nota | Libera no nível |
 |---|---|---|
-| Comum | 40 | 0 a 10 |
-| Incomum | 58 | 11 a 20 |
-| Raro | 72 | 21 a 30 |
-| Muito Raro | 85 | 31 a 40 |
-| **Mítico** | **96** | **41 a 50** |
+| Comum | 40 | desde o começo |
+| Incomum | 60 | 10 |
+| Raro | 75 | 20 |
+| Muito Raro | 88 | 30 |
+| **Mítico** | **98** | **40** |
 
 Mítico é para suar: laço e Calor ajudam na nota, mas não levam até lá. Esse só jogando muito bem. Se a sua mesa preferir sem trava, o mestre desliga nas configurações.
 
 ### Palavras de Núcleo
 
-Certas sequências de elementos despertam um poder escondido. São 27, inspiradas nos mitos nórdicos e gregos, e cada deus grego tem uma mecânica só dele. Quais são as sequências? Aí é com a mesa. O Grimório vai anotando o que o grupo descobre.
+Certas sequências de elementos despertam um poder escondido. São 116, tiradas de mitos nórdicos, gregos, chineses, japoneses, cristãos e anglo-saxões, do folclore medieval e até de monstros da cultura pop. Dez delas têm uma forma **Suprema**, que só acorda com os elos certos e o núcleo certo. Quais são as sequências? Aí é com a mesa. O Grimório vai anotando o que o grupo descobre.
+
+Dois núcleos ligados por um elo também formam um **Duo**: são 45 comuns e 36 híbridos.
+
+### Forte, mas sem quebrar a mesa
+
+Cada personagem sustenta **uma Palavra e uma Corrupção** por vez. As outras ficam quietas até a principal sair. Encher um item com o mesmo tipo de bônus rende cada vez menos, e o valor dos encantos tem teto por nível. A ideia é o herói se sentir lendário e o chefe continuar dando medo.
 
 ## Doze minigames
 
 Cada espécie de monstro puxa um deles, mas dá para escolher outro ou deixar no sorteio. O elemento do núcleo mexe nas regras da partida, e os atributos do personagem ajudam.
 
-São cinco dificuldades: **Brasa, Chama, Fornalha, Inferno e Abismo**. Quem escolhe é o próprio encanto: núcleo mais forte, item já encantado e efeito com gatilho deixam tudo mais rápido e cheio de obstáculos. O mestre também pode fixar uma só.
+São oito dificuldades, da **Centelha** à **Apoteose**. Quem escolhe é o próprio encanto: núcleo mais forte, item já encantado e efeito com gatilho deixam tudo mais rápido e cheio de obstáculos. Personagem com d10 ou d12 no atributo certo abre graus mais leves. O mestre também pode fixar uma só.
 
 Alguns para ficar de olho:
 
@@ -79,6 +85,7 @@ Precisa do Foundry VTT v13 e do sistema [Fabula Ultima](https://github.com/Leagu
 
 ## Novidades
 
+- **1.3.0:** 116 Palavras, formas Supremas, Duos Híbridos, armas personalizadas, equipamentos dos livros, compêndios, oito dificuldades e um rebalanceamento geral de dano, defesa, cura e custos.
 - **1.2.0:** cinco qualidades liberadas por nível, cinco dificuldades, minigames bem mais difíceis e modos sorteados na Matriz. A Caligrafia de Sigilos ficou mais tranquila.
 - **1.1.1:** correções na forja, na Ressonância e em alguns minigames.
 - **1.1.0:** dezessete Palavras de Núcleo inspiradas nos deuses gregos.

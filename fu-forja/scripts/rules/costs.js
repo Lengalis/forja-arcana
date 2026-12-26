@@ -1,24 +1,28 @@
 import { MODULE_ID, SETTINGS, GRADES } from "../constants.js";
 import { t, clamp } from "../util.js";
-import { readCore } from "./cores.js";
+import { readCore, coreValue } from "./cores.js";
 import { readForge, isForgeable, isLocked, isEquipped, printed, MAX_HEAT } from "./forge.js";
-import { qualityIds, qualityOffer, hasQuality, fits, stepFor, STEP_ZENIT } from "./catalog.js";
-import { duoFor, wordFor, magicValue } from "./awaken.js";
-import { MAX_TEMPER, TEMPER_ZENIT, overloadInfo, duoInfo, wordInfo } from "./pacts.js";
+import { qualityIds, qualityOffer, hasQuality, isUniqueQuality, fits, stepFor, STEP_ZENIT, computeDamageScales, computeWornScales } from "./catalog.js";
+import { duoPlan, wordFor, magicValue } from "./awaken.js";
+import { MAX_TEMPER, TEMPER_ZENIT, overloadInfo, duoInfo, wordInfo, isApexMet } from "./pacts.js";
+import { SPECIES, TIERS } from "../constants.js";
 import { isDiscovered } from "./grimoire.js";
+import { computeCustomWeapon, validateCustomWeapon } from "./custom-weapon.js";
 
 const E = "FUF.Rules.Error";
 const setting = key => game.settings.get(MODULE_ID, key);
 
-const FORGE_FEE = Object.freeze({ 1: 100, 2: 200, 3: 400, 4: 800 });
+const FORGE_FEE = Object.freeze({ 1: 150, 2: 300, 3: 550, 4: 950 });
 const REMOVE_FEE = 50;
-const CORRUPT_FEE = 500;
+const CORRUPT_FEE = 800;
 const FUSE_FEE = 100;
-// teto do livro por nível, só conta o que a forja somou
+const TEMPER_LEVELS = Object.freeze([0, 5, 15, 25, 35, 45]);
+const CORRUPT_MIN_LEVEL = 25;
+// teto do livro por nível (Lv 20 = 1400z libera Duos/Híbridos; Lv 30 = 2500z libera Palavras; Lv 40 = 4500z libera Supremas/Mítico)
 const CEILINGS = [
-  [40, Infinity],
-  [30, 2000],
-  [20, 1500],
+  [40, 4500],
+  [30, 2500],
+  [20, 1400],
   [10, 1000],
   [0, 500]
 ];
@@ -39,8 +43,8 @@ export const allowedGrade = (actor, grade) => {
   const cap = gradeCap(actor);
   return GRADES[grade].min > GRADES[cap].min ? cap : grade;
 };
-// 100% de pureza paga metade
-const forgeFee = core => Math.round((FORGE_FEE[core.tier] * (1.5 - core.purity)) / 10) * 10;
+// 100% de pureza concede desconto de até 25% na taxa (sem zerar o valor frente a itens oficiais)
+const forgeFee = core => Math.round((FORGE_FEE[core.tier] * (1.15 - core.purity * 0.4)) / 10) * 10;
 const roomFor = (actor, forge) => ceilingFor(actor) - magicValue(forge);
 const coreOf = value => (value?.tier ? value : readCore(value));
 
@@ -49,6 +53,21 @@ const basePrice = ({ base, actor }) => (!base || (base.actor && base.actor === a
 const PRICES = {
   enchant: ({ core }) => [forgeFee(coreOf(core)), "enchant"],
   craft: params => (params.free ? [0, "free"] : [basePrice(params) + forgeFee(coreOf(params.core)), "craft"]),
+  // itens oficiais de Fabula Ultima: desconta valor do núcleo opcional e da arma evoluída
+  blueprint: ({ blueprint, core, free, evolveItem }) => {
+    if (free || !blueprint || blueprint.kind === "artifact") return [0, "free"];
+    const base = Number(blueprint.cost) || 0;
+    const credit = evolveItem ? printed(evolveItem).cost : 0;
+    const coreCredit = core && readCore(core) ? coreValue(readCore(core)) : 0;
+    return [Math.max(0, base - credit - coreCredit), "blueprint"];
+  },
+  // arma customizada oficial: 300z base (+100z transformável + opcionais raros), desconta núcleo opcional
+  customWeapon: ({ spec, core, free }) => {
+    if (free) return [0, "free"];
+    const base = computeCustomWeapon(spec).cost;
+    const coreCredit = core && readCore(core) ? coreValue(readCore(core)) : 0;
+    return [Math.max(0, base - coreCredit), "customWeapon"];
+  },
   fuse: ({ a, b }) => [FUSE_FEE * Math.max(coreOf(a).tier, coreOf(b).tier), "fuse"],
   temper: ({ item, protect }) => {
     const { level } = readForge(item).temper;
@@ -80,13 +99,18 @@ export function offers({ actor, item, core, slot = 0 }) {
       )
     : {};
   const taken = new Map(forge.sockets.filter((s, i) => s && i !== slot).map(s => [s.qualityId, s.core]));
+  const others = forge.sockets.map((s, i) => (i === slot ? null : s));
   const list = qualityIds()
     .filter(id => fits(id, item, core))
     .map(id => {
-      const { blocked, when, ...offer } = qualityOffer(id, core, room, actor, later);
+      const simStep = Math.max(0, stepFor(core, "great", room));
+      const simSockets = others.with(slot, { qualityId: id, core, step: simStep, grade: "great" });
+      const damageScale = computeDamageScales(simSockets, actor)[slot];
+      const wornScales = computeWornScales(simSockets, actor)[slot];
+      const { blocked, when, ...offer } = qualityOffer(id, core, room, actor, later, damageScale, wornScales);
       const twin = taken.get(id);
-      // dois bônus com o mesmo nome se sobrescrevem no sistema
-      const repeated = twin && qualityOffer(id, twin, room).name === offer.name;
+      // impede repetir a mesma qualidade quando única por item (aegis/thorns/nemesis) ou com o mesmo nome
+      const repeated = twin && (isUniqueQuality(id) || qualityOffer(id, twin, room).name === offer.name);
       return { ...offer, disabled: blocked ? t(`${E}.ceiling`, { zenit: ceilingFor(actor) }) : repeated ? t(`${E}.repeated`) : "" };
     });
   // no máximo três recomendadas
@@ -125,6 +149,21 @@ const CHECKS = {
     if (name !== undefined && !String(name).trim()) yield [`${E}.noName`];
     if (readCore(core)) yield* qualityProblems({ actor, item: base, core: readCore(core), slot: 0, qualityId });
   },
+  *blueprint({ actor, blueprint, core, evolveItem }) {
+    if (!blueprint) return yield [`${E}.noItem`];
+    if (blueprint.kind === "artifact" && !game.user.isGM) yield [`${E}.gmOnly`];
+    if (actor && !actor.isOwner) yield [`${E}.owner`];
+    if (core) yield* coreProblems(core);
+    if (blueprint.kind !== "artifact" && blueprint.cost > ceilingFor(actor) + 500) {
+      yield ["FUF.Rules.Warn.blueprintCeiling", { zenit: ceilingFor(actor) + 500 }, "warning"];
+    }
+    if (evolveItem) yield ["FUF.Rules.Warn.evolving", { item: evolveItem.name }, "warning"];
+  },
+  *customWeapon({ actor, spec, core }) {
+    if (actor && !actor.isOwner) yield [`${E}.owner`];
+    if (core) yield* coreProblems(core);
+    for (const reason of validateCustomWeapon(spec)) yield [`${E}.reason`, { reason }];
+  },
   *fuse({ actor, a, b }) {
     if (!readCore(a) || !readCore(b)) return yield [`${E}.needTwo`];
     if (!a.isOwner || !b.isOwner || (actor && !actor.isOwner)) yield [`${E}.owner`];
@@ -135,6 +174,10 @@ const CHECKS = {
     if (!item) return;
     const { level } = readForge(item).temper;
     if (level >= MAX_TEMPER) return yield [`${E}.maxTemper`];
+    const reqLevel = TEMPER_LEVELS[level + 1] ?? 0;
+    if (actor?.type === "character" && setting(SETTINGS.LEVEL_CAP) && (actor.system.level?.value ?? 0) < reqLevel) {
+      yield [`${E}.temperLevel`, { level: reqLevel, temper: level + 1 }];
+    }
     if (protect === "fabula" && level + 1 >= RISKY_LEVEL && fabulaOf(actor) < 1) yield [`${E}.noFabula`];
     if (level + 1 >= RISKY_LEVEL && !protect) yield ["FUF.Rules.Warn.risky", { level: level - 1 }, "warning"];
   },
@@ -142,6 +185,13 @@ const CHECKS = {
     yield* itemProblems(item, actor);
     yield* coreProblems(core);
     if (item?.type === "basic" && !game.user.isGM) yield [`${E}.gmOnly`];
+    if (actor?.type === "character" && setting(SETTINGS.LEVEL_CAP) && (actor.system.level?.value ?? 0) < CORRUPT_MIN_LEVEL) {
+      yield [`${E}.corruptLevel`, { level: CORRUPT_MIN_LEVEL }];
+    }
+    const owner = actor ?? item?.actor;
+    if (owner?.items?.some(i => i !== item && isForgeable(i) && isEquipped(i) && isLocked(readForge(i)))) {
+      yield [`${E}.corruptLimit`];
+    }
     if (readCore(core) && !corrupts(readCore(core))) yield [`${E}.needDark`];
     yield ["FUF.Rules.Warn.forever", {}, "warning"];
   },
@@ -173,14 +223,45 @@ function* qualityProblems({ actor, item, core, slot, qualityId }) {
   const cap = gradeCap(actor);
   if (stepFor(core, cap) > stepFor(core, cap, room))
     yield ["FUF.Rules.Warn.ceiling", { zenit: STEP_ZENIT[stepFor(core, cap, room)] }, "warning"];
-  // avisa o que vai despertar ou se perder
-  const next = { ...forge, sockets: forge.sockets.with(slot, { core }) };
+  // avisa retorno decrescente e o que vai despertar ou se perder
+  const simStep = Math.max(0, stepFor(core, cap, room));
+  const next = { ...forge, sockets: forge.sockets.with(slot, { qualityId, core, step: simStep, grade: cap }) };
+  const simScale = computeDamageScales(next.sockets, actor)[slot];
+  const simWorn = computeWornScales(next.sockets, actor)[slot];
+  const minWorn = Math.min(simWorn.mitigation, simWorn.sustain);
+  if (offer.diminished || simScale < 1 || minWorn < 1) {
+    const pct = Math.round(Math.min(simScale, offer.damageScale ?? 1, minWorn) * 100);
+    if (pct < 100) yield ["FUF.Rules.Warn.diminishDamage", { pct }, "warning"];
+  }
   const word = wordFor(next, item);
-  const duo = duoFor(next);
+  const dPlan = word ? null : duoPlan(next);
   if (forge.word && forge.word.id !== word) yield ["FUF.Rules.Warn.wordLost", { name: wordInfo(forge.word.id).name }, "warning"];
-  if (word && forge.word?.id !== word)
-    yield [isDiscovered(word) ? "FUF.Rules.Warn.wordBorn" : "FUF.Rules.Warn.wordHint", { name: wordInfo(word).name }, "warning"];
-  if (duo && forge.duo?.id !== duo) yield ["FUF.Rules.Warn.duoBorn", { name: duoInfo(duo).name }, "warning"];
+  if (word) {
+    const apex = isApexMet(word, next);
+    const info = wordInfo(word, apex);
+    const owner = actor ?? item?.actor;
+    const otherWord = owner?.items?.find(i => i !== item && isForgeable(i) && isEquipped(i) && readForge(i).word);
+    if (otherWord) {
+      yield ["FUF.Rules.Warn.wordLimit", { item: otherWord.name }, "warning"];
+    }
+    if (forge.duo) {
+      yield ["FUF.Rules.Warn.duoSubsumed", { word: info.name, duo: duoInfo(forge.duo.id, !!forge.duo.hybrid).name }, "warning"];
+    }
+    if (apex && (!forge.word || forge.word.id !== word || !forge.word.apex)) {
+      yield ["FUF.Rules.Warn.apexBorn", { name: info.name }, "warning"];
+    } else if (forge.word?.id !== word) {
+      yield [isDiscovered(word) ? "FUF.Rules.Warn.wordBorn" : "FUF.Rules.Warn.wordHint", { name: info.name }, "warning"];
+      if (info.chosen && !apex) {
+        yield [
+          "FUF.Rules.Warn.apexHint",
+          { name: info.name, species: t(SPECIES[info.apex.species].label), tier: t(TIERS[info.apex.minTier].label) },
+          "warning"
+        ];
+      }
+    }
+  }
+  if (dPlan && (forge.duo?.id !== dPlan.id || !!forge.duo?.hybrid !== dPlan.hybrid))
+    yield [dPlan.hybrid ? "FUF.Rules.Warn.hybridDuoBorn" : "FUF.Rules.Warn.duoBorn", { name: duoInfo(dPlan.id, dPlan.hybrid).name }, "warning"];
 }
 
 export function check(op, params) {

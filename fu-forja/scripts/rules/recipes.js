@@ -2,6 +2,7 @@ import { MODULE_ID, SETTINGS } from "../constants.js";
 import { t, clone, randomID, escapeHTML, clamp, ForgeError } from "../util.js";
 import { blockOf, compilePassives, compileTrigger, passiveText, whenText, ifText, thenText, problems } from "./blocks.js";
 import { art, autoApply, effectData, effectFlag } from "./native.js";
+import { formatDetailHtml } from "./compendium.js";
 import { transact } from "./transaction.js";
 import { report, line } from "./outcome.js";
 
@@ -50,19 +51,23 @@ export function briefRecipe(recipe) {
 }
 export const triggerText = recipe => (recipe.when ? whenText(recipe.when) : "");
 
+const finish = text => (/[.!?]$/.test(text) ? text : `${text}.`);
+
 export function describeRecipe(source) {
   const recipe = normalizeRecipe(source);
   const sentences = [];
-  if (recipe.passives.length) sentences.push(`${capital(join(recipe.passives.map(v => passiveText(v))))}.`);
+  if (recipe.passives.length) sentences.push(finish(capital(join(recipe.passives.map(v => passiveText(v))))));
   if (recipe.when) {
     const conditions = recipe.if.map(c => ifText(c, recipe.when));
     const what = recipe.then.map(v => thenText(v, recipe.who)).filter(Boolean);
     sentences.push(
-      `${t(`${K}.Phrase.${conditions.length ? "when" : "always"}`, {
-        when: whenText(recipe.when),
-        if: listing(conditions),
-        then: what.length ? join(what) : "…"
-      })}.`
+      finish(
+        t(`${K}.Phrase.${conditions.length ? "when" : "always"}`, {
+          when: whenText(recipe.when),
+          if: listing(conditions),
+          then: what.length ? join(what) : "…"
+        })
+      )
     );
   }
   const body = sentences.join(" ");
@@ -94,7 +99,7 @@ export function compileEffects(source, { name, img, itemType = null, flag = {}, 
     img,
     crisis: recipe.crisis,
     duration: recipe.duration,
-    description: `<p>${escapeHTML(description ?? describeRecipe(recipe))}</p>`
+    description: formatDetailHtml(description ?? describeRecipe(recipe)) || `<p>${escapeHTML(description ?? describeRecipe(recipe))}</p>`
   };
   const mark = { kind: "recipe", ...flag };
   const effects = [];

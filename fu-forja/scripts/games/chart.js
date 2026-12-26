@@ -25,7 +25,7 @@ const MAP = { left: 30, top: 48, right: 730, bottom: 318 };
 const CARD = { x: 22, y: 340, w: 148, h: 62, gap: 7 };
 const GO = { x: 646, y: 340, w: 92, h: 62 };
 const SAMPLES = 26;
-const FLIGHT = 0.85;
+const FLIGHT = 0.52;
 const VORTEX = 17;
 
 // desvio lateral de 0 a 1 do percurso, zero nas pontas
@@ -49,12 +49,16 @@ const HANDS = {
 };
 const EXTRA_STEPS = 2;
 // brisk: segundos por lance com nota de tempo cheia, slack: em quantas vezes isso ela zera.
-// Em limit segundos o núcleo pousa onde estiver.
-const CLOCK = { brisk: 1.85, slack: 3, limit: [38, 36, 34, 32, 30] };
-const PAY = { arrive: 40, precision: 28, time: 32, step: 8 };
-// fendas que mudam de lugar a cada lance
-const WALKERS = [1, 2, 2, 3, 4];
-const STRIDE = 34;
+// Em limit segundos o núcleo pousa onde estiver; a velocidade pesa forte na nota final (0 Centelha .. 7 Apoteose).
+const CLOCK = {
+  brisk: [1.85, 1.65, 1.55, 1.45, 1.35, 1.28, 1.2, 1.12],
+  slack: 2.35,
+  limit: [31, 27, 24, 21, 18.5, 16.5, 14.5, 13]
+};
+const PAY = { arrive: 34, precision: 28, time: 38, step: 9 };
+// fendas que mudam de lugar a cada lance (triangulares nos níveis altos)
+const WALKERS = [0, 1, 2, 3, 4, 5, 6, 7];
+const STRIDE = 36;
 
 export class Chart extends Minigame {
   static id = "chart";
@@ -63,13 +67,15 @@ export class Chart extends Minigame {
 
   setup() {
     const { step, core, accessible } = this;
-    this.unrest = core.instability * (1 - step.wlp * 0.18);
-    this.grinds = step.dex >= 2 ? [1, 0.75, 0.5] : [1, 0.5];
-    this.heart = (accessible ? 16 : 9 - this.level * 0.5) + step.wlp * 0.8;
-    this.rim = (accessible ? 60 : 38 - this.level * 1.5) + step.wlp * 2;
-    this.lives = 2 + Math.ceil(step.mig / 2) + (accessible ? 1 : 0);
-    this.scar = 10 - step.mig * 1.5;
-    this.swell = this.unrest * 7;
+    const lvl = Math.min(this.level, CLOCK.limit.length - 1);
+    this.unrest = core.instability * (1 - step.wlp * 0.28);
+    this.grinds = step.dex >= 1 ? [1, 0.75, 0.5] : [1, 0.5];
+    this.flightPace = FLIGHT * (1 - step.dex * 0.08);
+    this.heart = (accessible ? 16 : Math.max(5.5, 8.6 - this.level * 0.42)) + step.wlp * 1.4;
+    this.rim = (accessible ? 60 : Math.max(22, 35 - this.level * 1.7)) + step.wlp * 3.2;
+    this.lives = 2 + step.mig + (accessible ? 1 : 0);
+    this.scar = Math.max(3, 11 - step.mig * 2.5);
+    this.swell = ((accessible || this.level === 0 ? 0 : 0.75 + this.level * 0.42) + this.unrest * 5.2) * (1 - step.wlp * 0.15);
     this.clock = 0;
     this.moves = 0;
     this.landedAt = -9;
@@ -82,8 +88,9 @@ export class Chart extends Minigame {
     this.pulses = new Pulses();
     this.#chart();
     this.limit = this.par + EXTRA_STEPS + (this.accessible ? 2 : 0);
-    this.left = accessible ? Infinity : CLOCK.limit[this.level] + step.ins * 1.2;
-    this.brisk = CLOCK.brisk * this.par + step.ins * 0.4;
+    this.leftTotal = accessible ? Infinity : CLOCK.limit[lvl] + step.ins * 2.4;
+    this.left = this.leftTotal;
+    this.brisk = CLOCK.brisk[lvl] * this.par + step.ins * 0.95;
   }
 
   // a rota sorteada já é uma solução
@@ -141,9 +148,18 @@ export class Chart extends Minigame {
 
   // onde a fenda está no lance turn
   #spot(rift, turn) {
+    if (rift.loop) {
+      const n = rift.loop.length;
+      return rift.loop[((Math.max(0, turn) % n) + n) % n];
+    }
     if (!rift.walk) return rift;
     const step = Math.max(0, turn) % 2;
     return point(rift.x + rift.walk.x * step, rift.y + rift.walk.y * step);
+  }
+
+  #spotsOf(rift) {
+    if (rift.loop) return rift.loop;
+    return rift.walk ? [rift, this.#spot(rift, 1)] : [rift];
   }
 
   #radius(rift, turn) {
@@ -196,7 +212,7 @@ export class Chart extends Minigame {
   }
 
   #route() {
-    const length = 4 + (this.random() < (this.accessible ? 0.4 : 0.3 + this.level * 0.15) ? 1 : 0);
+    const length = 4 + (this.random() < (this.accessible ? 0.35 : Math.min(0.92, 0.28 + this.level * 0.14)) ? 1 : 0);
     const moves = [];
     const trail = [];
     let at = this.start;
@@ -226,20 +242,28 @@ export class Chart extends Minigame {
         at = points.at(-1);
       }
     }
-    const count = 4 + (this.accessible ? 0 : 1 + Math.ceil(this.level / 2)) + Math.round(this.unrest * 6) + (this.core.element === "earth" ? 1 : 0);
-    const walkers = this.accessible ? 0 : WALKERS[this.level];
-    for (let tries = 0; tries < 240 && this.rifts.length < count; tries++) {
+    const count =
+      3 + (this.accessible ? 0 : Math.ceil(this.level * 0.8)) + Math.round(this.unrest * 5) + (this.core.element === "earth" ? 1 : 0);
+    const walkers = this.accessible ? 0 : WALKERS[Math.min(this.level, WALKERS.length - 1)];
+    const triangles = this.accessible || this.level < 4 ? 0 : Math.min(3, this.level - 3);
+    for (let tries = 0; tries < 280 && this.rifts.length < count; tries++) {
       const seedling =
-        this.random() < 0.6
+        this.random() < 0.62
           ? decoys[Math.floor(this.random() * decoys.length)]
           : point(170 + this.random() * 520, MAP.top + 20 + this.random() * 250);
       const rift = {
         x: seedling.x + (this.random() - 0.5) * 16,
         y: seedling.y + (this.random() - 0.5) * 16,
-        r: 20 + this.random() * 15,
+        r: 20 + this.random() * 14,
         seed: this.random() * 99
       };
-      if (this.rifts.length < walkers) {
+      if (this.rifts.length < triangles) {
+        const a0 = this.random() * TAU;
+        const p1 = point(rift.x + Math.cos(a0) * STRIDE, rift.y + Math.sin(a0) * STRIDE);
+        const p2 = point(rift.x + Math.cos(a0 + TAU / 3) * STRIDE, rift.y + Math.sin(a0 + TAU / 3) * STRIDE);
+        rift.loop = [point(rift.x, rift.y), p1, p2];
+        if (!rift.loop.every(p => this.#inside(p))) continue;
+      } else if (this.rifts.length < walkers) {
         const way = this.random() * TAU;
         rift.walk = point(Math.cos(way) * STRIDE, Math.sin(way) * STRIDE);
         if (!this.#inside(this.#spot(rift, 1))) continue;
@@ -255,21 +279,22 @@ export class Chart extends Minigame {
       const spot = this.#spot(rift, turn);
       return points.every((p, i) => !i || toSegment(spot, points[i - 1], p).d > room);
     });
-    const spots = rift.walk ? [rift, this.#spot(rift, 1)] : [rift];
+    const spots = this.#spotsOf(rift);
     return (
       free &&
       spots.every(
         spot =>
           distance(spot, this.start) > rift.r + 46 &&
           distance(spot, this.goal) > this.rim + rift.r - 4 &&
-          this.rifts.every(other => [0, 1].every(turn => distance(this.#spot(other, turn), spot) > other.r + rift.r + 10))
+          this.rifts.every(other => this.#spotsOf(other).every(os => distance(os, spot) > other.r + rift.r + 10))
       )
     );
   }
 
   // a saída fica a um lance do alvo
   #openVortex() {
-    const free = (p, pad) => this.#inside(p) && this.rifts.every(rift => [0, 1].every(turn => distance(this.#spot(rift, turn), p) > this.#radius(rift, 4) + pad));
+    const free = (p, pad) =>
+      this.#inside(p) && this.rifts.every(rift => this.#spotsOf(rift).every(os => distance(os, p) > this.#radius(rift, 4) + pad));
     const route = this.#trailOf(this.route);
     for (let tries = 0; tries < 80; tries++) {
       const option = this.options[Math.floor(this.random() * this.options.length)];
@@ -323,7 +348,7 @@ export class Chart extends Minigame {
       k: 0,
       seconds: this.reducedMotion
         ? 0.25
-        : FLIGHT * (0.45 + this.choice.grind * 0.55) * (result.points.length / (this.choice.grind * SAMPLES + 1))
+        : this.flightPace * (0.45 + this.choice.grind * 0.55) * (result.points.length / (this.choice.grind * SAMPLES + 1))
     };
     this.hover = null;
     this.sound?.play("good", { combo: this.moves * 2 });
@@ -504,6 +529,7 @@ export class Chart extends Minigame {
     if (!this.flight && this.phase !== "done") this.#drawPreview(ctx, ink);
     this.#drawCore(ctx, ink);
     this.#drawSteps(ctx, ink);
+    if (!this.accessible) this.#drawClockBar(ctx, ink);
     this.vectors.forEach((_, i) => this.#drawCard(ctx, i, ink));
     this.#drawGo(ctx, ink);
     this.pulses.draw(ctx);
@@ -659,7 +685,7 @@ export class Chart extends Minigame {
     const slide = this.reducedMotion ? 1 : easeInOut((this.clock - this.landedAt) * 3);
     const [old, now] = [this.#spot(rift, this.moves - 1), this.#spot(rift, this.moves)];
     const at = point(old.x + (now.x - old.x) * slide, old.y + (now.y - old.y) * slide);
-    if (rift.walk) this.#drawStride(ctx, at, this.#spot(rift, this.moves + 1), this.#radius(rift, this.moves + 1), ink);
+    if (rift.walk || rift.loop) this.#drawStride(ctx, at, this.#spot(rift, this.moves + 1), this.#radius(rift, this.moves + 1), ink);
     shine(ctx, this, at.x, at.y, r * 1.7, "#ff3a20", 0.5 + Math.sin(this.clock * 3 + rift.seed) * 0.12);
     ctx.save();
     ctx.translate(at.x, at.y);
@@ -775,10 +801,10 @@ export class Chart extends Minigame {
   }
 
   #drawForesight(ctx, chosen, ink) {
-    if (this.step.ins < 2 && !this.accessible) return;
+    if (this.step.ins < 1 && !this.accessible) return;
     ctx.fillStyle = fade(ink.gold, 0.8);
     for (const option of this.options) {
-      if (option.grind < 1 && this.step.ins < 3 && !this.accessible) continue;
+      if (option.grind < 1 && this.step.ins < 2 && !this.accessible) continue;
       const { end, hit } = this.#foresee(chosen, option);
       if (hit === "edge" || hit === "rift") continue;
       disc(ctx, end.x, end.y, 2.6);
@@ -805,6 +831,36 @@ export class Chart extends Minigame {
     ctx.ellipse(0, 0, 21, 8, this.clock * 0.8, 0, TAU);
     ctx.stroke();
     gem(ctx, 0, 0, 15, this.element, 1);
+    ctx.restore();
+  }
+
+  // barra de tempo com marca dourada do ritmo mítico
+  #drawClockBar(ctx, ink) {
+    const [x, y, w, h] = [42, 16, 176, 8];
+    const ratio = clamp(this.left / this.leftTotal, 0, 1);
+    const briskAt = clamp((this.leftTotal - this.brisk) / this.leftTotal, 0, 1);
+    ctx.save();
+    ctx.fillStyle = fade(ink.well, 0.85);
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, 4);
+    ctx.fill();
+    ctx.fillStyle = this.left < 5 ? this.palette.danger : this.clock <= this.brisk ? ink.gold : ink.core;
+    ctx.beginPath();
+    ctx.roundRect(x, y, w * ratio, h, 4);
+    ctx.fill();
+    ctx.strokeStyle = ink.metal;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, 4);
+    ctx.stroke();
+    // marca do tempo de nota cheia (Mítico)
+    const mx = x + w * briskAt;
+    ctx.strokeStyle = ink.light ? ink.goldHot : "#ffffff";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(mx, y - 3);
+    ctx.lineTo(mx, y + h + 3);
+    ctx.stroke();
     ctx.restore();
   }
 

@@ -3,6 +3,7 @@ import { ELEMENTS, SPECIES } from "../constants.js";
 import { t, escapeHTML } from "../util.js";
 import { MODE, STATUSES, TRIGGER, PREDICATE, ACTION, change, rule } from "./native.js";
 import { RITES, clockOf } from "./rites.js";
+import { ailmentInfo, ailmentUuid } from "./ailments.js";
 
 const K = "FUF.Rules";
 const options = entries => entries.map(([value, label]) => ({ value, label }));
@@ -33,6 +34,28 @@ const resourceOptions = options([
 const localOptions = options([
   ["item", `${K}.Scope.item`],
   ["any", `${K}.Scope.any`]
+]);
+const categoryOptions = options([
+  ["arcane", "FU.Arcane"],
+  ["bow", "FU.Bow"],
+  ["brawling", "FU.Brawling"],
+  ["dagger", "FU.Dagger"],
+  ["firearm", "FU.Firearm"],
+  ["flail", "FU.Flail"],
+  ["heavy", "FU.Heavy"],
+  ["spear", "FU.Spear"],
+  ["sword", "FU.Sword"],
+  ["thrown", "FU.Thrown"]
+]);
+const targetDefenseOptions = options([
+  ["mdef", `${K}.Defense.mdef`],
+  ["dex", "FU.AttributeDex"]
+]);
+const brewOptions = options([
+  ["potionHp", `${K}.Brew.potionHp`],
+  ["potionMp", `${K}.Brew.potionMp`],
+  ["potionDmg", `${K}.Brew.potionDmg`],
+  ["shard", `${K}.Brew.shard`]
 ]);
 const scoped = (group, ids) => options(ids.map(id => [id, `${K}.${group}.${id}`]));
 
@@ -68,9 +91,11 @@ const AFFINITY = {
 const OWN = {
   damage: { weapon: "damage.value", basic: "damage.value", customWeapon: "damage.value" },
   accuracy: { weapon: "accuracy.value", basic: "accuracy.value", customWeapon: "accuracy" },
-  type: { weapon: "damageType.value", basic: "damageType.value", customWeapon: "damage.type" }
+  type: { weapon: "damageType.value", basic: "damageType.value", customWeapon: "damage.type" },
+  defense: { weapon: "defense", customWeapon: "defense" }
 };
 const ownKey = (stat, type) => OWN[stat][type] ?? null;
+const categoryText = id => t(categoryOptions.find(o => o.value === id).label).toLowerCase();
 
 const PASSIVES = {
   ownDamage: {
@@ -135,7 +160,7 @@ const PASSIVES = {
       const [suffix, mode, value] = AFFINITY[v.level];
       return [change(`affinities.${v.element}${suffix}`, value, mode)];
     },
-    text: v => say(`Passive.${v.level}`, { element: elementText(v.element) })
+    text: v => say(`Passive.${v.level}`, { element: elementText(v.element), of: ofElement(v.element) })
   },
   immunity: {
     icon: "fa-solid fa-hand-holding-medical",
@@ -176,8 +201,15 @@ const PASSIVES = {
   },
   pierce: {
     icon: "fa-solid fa-location-arrow",
-    fields: [select("what", scoped("Pierce", ["resistances", "immunities"])), select("local", localOptions)],
-    rules: v => [rule(attackRoll(v), [ACTION.traits("ignore-resistances", ...(v.what === "immunities" ? ["ignore-immunities"] : []))])],
+    fields: [select("what", scoped("Pierce", ["resistances", "immunities", "all"])), select("local", localOptions)],
+    rules: v => [
+      rule(attackRoll(v), [
+        ACTION.traits(
+          "ignore-resistances",
+          ...(v.what === "immunities" ? ["ignore-immunities"] : v.what === "all" ? ["ignore-immunities", "ignore-absorption"] : [])
+        )
+      ])
+    ],
     text: v => say(isLocal(v) ? "Passive.pierceItem" : "Passive.pierce", { what: say(`Pierce.${v.what}`) })
   },
   leech: {
@@ -185,6 +217,91 @@ const PASSIVES = {
     fields: [select("local", localOptions)],
     rules: v => [rule(attackRoll(v), [ACTION.traits("absorb-half")])],
     text: v => say(isLocal(v) ? "Passive.leechItem" : "Passive.leech")
+  },
+  // blocos adicionais para qualidades oficiais de Fabula Ultima e receitas compostas
+  ownDefense: {
+    icon: "fa-solid fa-hat-wizard",
+    fields: [select("defense", targetDefenseOptions, "mdef")],
+    own: { defense: v => [v.defense, MODE.OVERRIDE] },
+    text: v => say(`Passive.ownDefense.${v.defense}`)
+  },
+  mindStrike: {
+    icon: "fa-solid fa-brain",
+    fields: [select("local", localOptions)],
+    rules: v => [rule(attackRoll(v), [ACTION.traits("mind-point-loss")])],
+    text: v => say(isLocal(v) ? "Passive.mindStrikeItem" : "Passive.mindStrike")
+  },
+  spellElementDamage: {
+    icon: "fa-solid fa-fire-flame-simple",
+    fields: [number("amount", 20, 5), select("element", elementOptions, "fire")],
+    rules: v => [rule(TRIGGER.damageRoll({ itemGroups: ["spell"], damageTypes: [v.element] }), [ACTION.extraDamage(v.amount)])],
+    text: v => say("Passive.spellElementDamage", { n: signed(v.amount), of: ofElement(v.element) })
+  },
+  spellHeal: {
+    icon: "fa-solid fa-hand-holding-medical",
+    fields: [number("amount", 20, 5)],
+    rules: v => [rule(TRIGGER.healRoll(), [ACTION.extraResource(v.amount)], { predicates: [PREDICATE.spell()], selector: "self" })],
+    text: v => say("Passive.spellHeal", { n: v.amount })
+  },
+  spellStatus: {
+    icon: "fa-solid fa-book-skull",
+    fields: [select("status", statusOptions)],
+    rules: v => [
+      rule(TRIGGER.check({ checkTypes: ["magic"], itemGroups: ["spell"] }), [ACTION.status(v.status)], {
+        predicates: [PREDICATE.spell({ offensive: "true" })],
+        selector: "initial"
+      })
+    ],
+    text: v => say("Passive.spellStatus", { status: statusText(v.status) })
+  },
+  weaponAccuracy: {
+    icon: "fa-solid fa-crosshairs",
+    fields: [number("amount", 5, 1, -3), select("category", categoryOptions, "dagger")],
+    changes: v => [change(`bonuses.accuracy.${v.category}`, v.amount)],
+    text: v => say("Passive.weaponAccuracy", { n: signed(v.amount), category: categoryText(v.category) })
+  },
+  weaponDamage: {
+    icon: "fa-solid fa-khanda",
+    fields: [number("amount", 20, 5, -10), select("category", categoryOptions, "brawling")],
+    changes: v => [change(`bonuses.damage.${v.category}`, v.amount)],
+    text: v => say("Passive.weaponDamage", { n: signed(v.amount), category: categoryText(v.category) })
+  },
+  opposedAttr: {
+    icon: "fa-solid fa-scale-balanced",
+    fields: [number("amount", 5, 2), select("attribute", attributeOptions, "wlp")],
+    rules: v => [rule(TRIGGER.rolling(["opposed"]), [ACTION.bonus(v.amount)], { predicates: [PREDICATE.uses(v.attribute)], selector: "self" })],
+    text: v => say("Passive.opposedAttr", { n: signed(v.amount), attribute: attributeText(v.attribute) })
+  },
+  potionBoost: {
+    icon: "fa-solid fa-flask",
+    fields: [number("amount", 20, 5), select("brew", brewOptions, "potionHp")],
+    rules: v => {
+      const map = {
+        potionHp: [
+          TRIGGER.consumable(["potion", "restore", "hit-point"], "all"),
+          TRIGGER.consumable(["magisphere", "restore", "hit-point"], "all")
+        ],
+        potionMp: [
+          TRIGGER.consumable(["potion", "restore", "mind-point"], "all"),
+          TRIGGER.consumable(["magisphere", "restore", "mind-point"], "all")
+        ],
+        potionDmg: [TRIGGER.consumable(["potion", "damage"], "all")],
+        shard: [TRIGGER.consumable(["elemental-shard"], "any")]
+      };
+      return (map[v.brew] ?? map.potionHp).map(tr => rule(tr, [ACTION.brew(v.amount)], { selector: "self" }));
+    },
+    text: v => say(`Passive.potionBoost.${v.brew}`, { n: v.amount })
+  },
+  titanSlayer: {
+    icon: "fa-solid fa-crown",
+    fields: [number("amount", 20, 6), select("local", localOptions)],
+    rules: v => [
+      rule(TRIGGER.striking({ local: isLocal(v) }), [ACTION.extraDamage(v.amount)], {
+        predicates: [PREDICATE.rank(["elite", "champion"])],
+        selector: "initial"
+      })
+    ],
+    text: v => say(isLocal(v) ? "Passive.titanSlayerItem" : "Passive.titanSlayer", { n: signed(v.amount) })
   }
 };
 
@@ -197,7 +314,7 @@ const WHEN = {
     fields: [local],
     who: ["self", "target"],
     then: ["extra", "recover", "lose", "status", "say"],
-    if: ["foe", "species", "bond", "self", "element", "weakness"],
+    if: ["foe", "species", "rank", "bond", "self", "element", "weakness"],
     foe: "initial"
   },
   hurt: {
@@ -213,7 +330,7 @@ const WHEN = {
     fields: [local],
     who: ["target", "self"],
     then: ["status", "recover", "lose", "say"],
-    if: ["foe", "species", "bond", "self", "count", "parity"],
+    if: ["foe", "species", "rank", "bond", "self", "count", "parity"],
     foe: "initial",
     outcome: "success"
   },
@@ -222,7 +339,7 @@ const WHEN = {
     fields: [local],
     who: ["target", "self"],
     then: ["extra", "status", "recover", "lose", "say"],
-    if: ["foe", "species", "bond", "self", "count"],
+    if: ["foe", "species", "rank", "bond", "self", "count"],
     foe: "initial",
     outcome: "critical"
   },
@@ -239,7 +356,7 @@ const WHEN = {
     fields: [],
     who: ["target", "self"],
     then: ["status", "recover", "lose", "say"],
-    if: ["foe", "species", "bond", "self", "count"],
+    if: ["foe", "species", "rank", "bond", "self", "count"],
     foe: "initial"
   },
   turnStart: {
@@ -333,6 +450,12 @@ const IF = {
     fields: [select("species", speciesOptions)],
     predicate: (v, { foe }) => PREDICATE.species(foe, v.species),
     text: v => say("If.species", { species: say(`Kin.${v.species}`) })
+  },
+  rank: {
+    icon: "fa-solid fa-crown",
+    fields: [select("rank", scoped("Rank", ["boss", "elite", "champion"]), "boss")],
+    predicate: v => PREDICATE.rank(v.rank === "boss" ? ["elite", "champion"] : [v.rank]),
+    text: v => say(`If.rank.${v.rank}`)
   },
   bond: { icon: "fa-solid fa-heart", fields: [], predicate: () => PREDICATE.bond(), text: () => say("If.bond") },
   self: {
@@ -447,7 +570,432 @@ export const whenText = v =>
 export const ifText = (v, when) => IF[v.id].text(v, { when });
 export { thenText };
 
-const passiveBlock = id => PASSIVES[id] ?? RITES[id];
+// Blocos internos usados pelas qualidades progressivas e pela Têmpera (ficam fora do Compositor do jogador).
+const BOON_OR_STATUS = Object.freeze({
+  ...STATUS_LABEL,
+  guard: "FU.Guard",
+  barrier: "FU.Barrier",
+  aura: "FU.Aura"
+});
+const anyStatusText = id => t(BOON_OR_STATUS[id] ?? STATUS_LABEL[id] ?? id);
+
+function qualityTriggerRules(v, actions, defaultSelector = "initial") {
+  const loc = isLocal(v);
+  const sel = v.who || defaultSelector;
+  const extraPreds = [
+    ...(v.species ? [PREDICATE.species(sel === "source" ? "source" : "initial", v.species)] : []),
+    ...(v.rank ? [PREDICATE.rank(v.rank === "boss" ? ["elite", "champion"] : [v.rank])] : []),
+    ...(v.status && !["spellStatus", "status"].includes(v.on) ? [PREDICATE.effect("initial", v.status)] : [])
+  ];
+  const mk = (trigger, preds = [], selector = sel) => [rule(trigger, actions, { predicates: [...preds, ...extraPreds], selector })];
+  switch (v.on) {
+    case "strike":
+      return mk(TRIGGER.striking({ local: loc }));
+    case "crit":
+      return mk(TRIGGER.check({ local: loc, checkTypes: ["accuracy"] }), [PREDICATE.check({ outcome: "critical" })]);
+    case "evenOrCrit":
+      return [
+        ...mk(TRIGGER.check({ local: loc, checkTypes: ["accuracy"] }), [PREDICATE.check({ outcome: "critical" })]),
+        ...mk(TRIGGER.check({ local: loc, checkTypes: ["accuracy"] }), [PREDICATE.check({ outcome: "success", parity: "even" })])
+      ];
+    case "weakness":
+      return mk(TRIGGER.striking({ local: loc, affinity: "vulnerability" }));
+    case "spell":
+      return mk(TRIGGER.striking({ itemGroups: ["spell"] }));
+    case "spellSingle":
+      return mk(TRIGGER.striking({ itemGroups: ["spell"] }), [PREDICATE.targeting("single")]);
+    case "spellCrit":
+      return mk(TRIGGER.check({ checkTypes: ["magic"], itemGroups: ["spell"] }), [
+        PREDICATE.spell({ offensive: "true" }),
+        PREDICATE.check({ outcome: "critical" })
+      ]);
+    case "spellEvenOrCrit":
+      return [
+        ...mk(TRIGGER.check({ checkTypes: ["magic"], itemGroups: ["spell"] }), [
+          PREDICATE.spell({ offensive: "true" }),
+          PREDICATE.check({ outcome: "critical" })
+        ]),
+        ...mk(TRIGGER.check({ checkTypes: ["magic"], itemGroups: ["spell"] }), [
+          PREDICATE.spell({ offensive: "true" }),
+          PREDICATE.check({ outcome: "success", parity: "even" })
+        ])
+      ];
+    case "element":
+      return mk(TRIGGER.striking({ damageType: v.element }));
+    case "elementWeakness":
+      return mk(TRIGGER.striking({ damageType: v.element, affinity: "vulnerability" }));
+    case "guard":
+      return mk(TRIGGER.status("guard"), [], "self");
+    case "combatStart":
+      return mk(TRIGGER.combat("startOfCombat"), [], "self");
+    case "oddRound":
+      return mk(TRIGGER.round("odd"), [], "self");
+    case "turnEnd":
+      return mk(TRIGGER.combat("endOfTurn"), [], "self");
+    case "crisis":
+      return mk(TRIGGER.status("crisis"), [], "self");
+    case "crisisTurnEnd":
+      return mk(TRIGGER.combat("endOfTurn"), [PREDICATE.effect("self", "crisis")], "self");
+    case "struck":
+      return mk(TRIGGER.struck({ itemGroups: ["attack", "spell"] }), [], sel);
+    case "struckGuard":
+      return mk(TRIGGER.struck({ itemGroups: ["attack", "spell"] }), [PREDICATE.effect("self", "guard")], sel);
+    case "struckElement":
+      return mk(TRIGGER.struck({ damageType: v.element, itemGroups: ["attack", "spell"] }), [], sel);
+    case "struckPhysGuard":
+      return mk(TRIGGER.struck({ damageType: "physical", itemGroups: ["attack"] }), [PREDICATE.effect("self", "guard")], sel);
+    case "struckSpecies":
+      return mk(TRIGGER.struck({ itemGroups: ["attack", "spell"] }), [], sel);
+    case "struckCrisis":
+      return mk(TRIGGER.struck({ itemGroups: ["attack", "spell"] }), [PREDICATE.effect("self", "crisis")], sel);
+    case "foeMiss":
+      return mk(TRIGGER.resolved(["accuracy"], "target"), [PREDICATE.check({ outcome: "failure", quantifier: "all" })], sel);
+    case "foeMissAny":
+      return mk(TRIGGER.resolved(["accuracy", "magic"], "target"), [PREDICATE.check({ outcome: "failure", quantifier: "all" })], sel);
+    case "foeCrit":
+      return mk(TRIGGER.resolved(["accuracy"], "target"), [PREDICATE.check({ outcome: "critical" })], sel);
+    case "healAlly":
+      return mk(TRIGGER.healed({ resource: "hp", eventRelation: "source" }), [PREDICATE.ally()], sel);
+    case "healSpell":
+      return mk(TRIGGER.healed({ resource: "hp", eventRelation: "source", itemGroups: ["spell"] }), [], sel);
+    case "healSpellCrisis":
+      return mk(TRIGGER.healed({ resource: "hp", eventRelation: "source", itemGroups: ["spell"] }), [PREDICATE.effect("initial", "crisis")], sel);
+    case "healedHp":
+      return mk(TRIGGER.healed({ resource: "hp", eventRelation: "target", changeThreshold: 8 }), [], "self");
+    case "healedHpCrisis":
+      return mk(TRIGGER.healed({ resource: "hp", eventRelation: "target", changeThreshold: 8 }), [PREDICATE.effect("self", "crisis")], "self");
+    case "healedMp":
+      return mk(TRIGGER.healed({ resource: "mp", eventRelation: "target", changeThreshold: 5 }), [], "self");
+    case "spentMp":
+      return mk(TRIGGER.spent({ resource: "mp", changeThreshold: 15 }), [], "self");
+    case "opposedWin":
+      return mk(TRIGGER.resolved(["opposed"]), [PREDICATE.check({ outcome: "success" })], "self");
+    case "magicCrit":
+      return mk(TRIGGER.resolved(["magic"]), [PREDICATE.check({ outcome: "critical" })], "self");
+    case "shard":
+      return mk(TRIGGER.striking(), [PREDICATE.traits(["elemental-shard"])], "initial");
+    case "potionHp":
+      return [
+        rule(TRIGGER.consumable(["potion", "restore", "hit-point"], "all"), actions, { selector: "self" }),
+        rule(TRIGGER.consumable(["magisphere", "restore", "hit-point"], "all"), actions, { selector: "self" })
+      ];
+    case "potionMp":
+      return [
+        rule(TRIGGER.consumable(["potion", "restore", "mind-point"], "all"), actions, { selector: "self" }),
+        rule(TRIGGER.consumable(["magisphere", "restore", "mind-point"], "all"), actions, { selector: "self" })
+      ];
+    default:
+      return [];
+  }
+}
+
+function recoverRule(v, env) {
+  const loc = isLocal(v);
+  const act = [ACTION.resource(v.resource, v.amount)];
+  const quiet = (trigger, preds = [], selector = "self") => {
+    const label = `${v.amount > 0 ? "+" : ""}${v.amount} ${resourceText(v.resource)}`;
+    const head = `<strong>${escapeHTML(env?.name || "")}:</strong> ${escapeHTML(label)}`;
+    const btn = v.amount >= 0 ? `@GAIN[${v.amount} ${v.resource}]` : `@LOSS[${Math.abs(v.amount)} ${v.resource}]`;
+    const auto = !!env?.auto;
+    return [
+      { ...rule(trigger, [ACTION.message(head), ...act], { predicates: preds, selector, enabled: auto }), mode: "auto" },
+      { ...rule(trigger, [ACTION.message(`${head} ${btn}`)], { predicates: preds, selector, enabled: !auto }), mode: "manual" }
+    ];
+  };
+  switch (v.on) {
+    case "selfCrisis":
+      return [rule(TRIGGER.wounded({ local: loc }), act, { predicates: [PREDICATE.enemy(), PREDICATE.effect("self", "crisis")], selector: "self" })];
+    case "foeCrisis":
+      return [rule(TRIGGER.wounded({ local: loc }), act, { predicates: [PREDICATE.enemy(), PREDICATE.effect("initial", "crisis")], selector: "self" })];
+    case "boss":
+      return [rule(TRIGGER.wounded({ local: loc }), act, { predicates: [PREDICATE.enemy(), PREDICATE.rank(["elite", "champion"])], selector: "self" })];
+    case "weakness":
+      return [rule(TRIGGER.striking({ local: loc, affinity: "vulnerability" }), act, { selector: "self" })];
+    case "elementWeakness":
+      return [rule(TRIGGER.striking({ damageType: v.element, affinity: "vulnerability" }), act, { selector: "self" })];
+    case "spellStatus":
+      return [rule(TRIGGER.striking({ itemGroups: ["spell"] }), act, { predicates: [PREDICATE.effect("initial", v.status)], selector: "self" })];
+    case "spellCrit":
+      return quiet(TRIGGER.resolved(["magic"]), [PREDICATE.spell({ offensive: "true" }), PREDICATE.check({ outcome: "critical" })]);
+    case "magicCrit":
+      return quiet(TRIGGER.resolved(["magic"]), [PREDICATE.check({ outcome: "critical" })]);
+    case "nonAttackCrit":
+      return quiet(TRIGGER.resolved(["open", "opposed", "group", "support", "attribute"]), [PREDICATE.check({ outcome: "critical" })]);
+    case "opposedGroupWin":
+      return quiet(TRIGGER.resolved(["opposed", "group"]), [PREDICATE.check({ outcome: "success" })]);
+    case "opposedWin":
+      return quiet(TRIGGER.resolved(["opposed"]), [PREDICATE.check({ outcome: "success" })]);
+    case "guard":
+      return quiet(TRIGGER.status("guard"));
+    case "combatStart":
+      return quiet(TRIGGER.combat("startOfCombat"));
+    case "combatEnd":
+      return quiet(TRIGGER.combat("endOfCombat"));
+    case "crisis":
+      return quiet(TRIGGER.status("crisis"));
+    case "crisisTurnStart":
+      return quiet(TRIGGER.combat("startOfTurn"), [PREDICATE.effect("self", "crisis")]);
+    case "crisisTurnEnd":
+      return quiet(TRIGGER.combat("endOfTurn"), [PREDICATE.effect("self", "crisis")]);
+    case "struckElement":
+      return quiet(TRIGGER.struck({ damageType: v.element, itemGroups: ["attack", "spell"] }));
+    case "struckSpell":
+      return quiet(TRIGGER.struck({ itemGroups: ["spell"] }));
+    case "struckSpecies":
+      return quiet(TRIGGER.struck({ itemGroups: ["attack", "spell"] }), [PREDICATE.species("source", v.species)]);
+    case "foeMissAny":
+      return quiet(TRIGGER.resolved(["accuracy", "magic"], "target"), [PREDICATE.check({ outcome: "failure", quantifier: "all" })]);
+    case "spentMp":
+      return quiet(TRIGGER.spent({ resource: "mp", changeThreshold: 15 }));
+    case "healAlly":
+      return quiet(TRIGGER.healed({ resource: "hp", eventRelation: "source" }), [PREDICATE.ally()]);
+    case "healSpell":
+      return quiet(TRIGGER.healed({ resource: "hp", eventRelation: "source", itemGroups: ["spell"] }));
+    case "potionHp":
+      return [
+        ...quiet(TRIGGER.consumable(["potion", "restore", "hit-point"], "all")),
+        ...quiet(TRIGGER.consumable(["magisphere", "restore", "hit-point"], "all"))
+      ];
+    case "potionMp":
+      return [
+        ...quiet(TRIGGER.consumable(["potion", "restore", "mind-point"], "all")),
+        ...quiet(TRIGGER.consumable(["magisphere", "restore", "mind-point"], "all"))
+      ];
+    default:
+      return [];
+  }
+}
+
+const onLabel = v => {
+  const key =
+    v.on === "strike"
+      ? v.species
+        ? "strikeSpecies"
+        : v.rank
+          ? "strikeBoss"
+          : v.status === "crisis"
+            ? "strikeCrisis"
+            : "strike"
+      : v.on;
+  return say(`QOn.${key}`, {
+    element: v.element ? elementText(v.element) : "",
+    of: v.element ? ofElement(v.element) : "",
+    species: v.species ? speciesText(v.species) : "",
+    status: v.status ? anyStatusText(v.status) : ""
+  });
+};
+
+const QUALITY_BLOCKS = {
+  applyAilment: {
+    icon: "fa-solid fa-sparkles",
+    fields: [text("ailment"), text("on", "strike"), text("who", "initial"), select("local", localOptions, "item"), text("element"), text("species"), text("rank"), text("status")],
+    rules: v => qualityTriggerRules(v, [ACTION.status(ailmentUuid(v.ailment))], v.who || "initial"),
+    text: (v, brief) => {
+      const info = ailmentInfo(v.ailment);
+      const label = info ? `${info.name} (${info.brief})` : v.ailment;
+      const key = v.who === "self" ? "QBlock.gainAilment" : "QBlock.applyAilment";
+      return say(brief ? `${key}Brief` : key, { on: onLabel(v), name: info?.name ?? v.ailment, brief: info?.brief ?? "", full: label });
+    }
+  },
+  applyStatus: {
+    icon: "fa-solid fa-biohazard",
+    fields: [text("status", "slow"), text("on", "crit"), text("who", "initial"), select("local", localOptions, "item"), text("element"), text("species"), text("rank")],
+    rules: v => qualityTriggerRules(v, [ACTION.status(v.status)], v.who || "initial"),
+    text: (v, brief) => {
+      const key = v.who === "self" ? "QBlock.gainStatus" : "QBlock.applyStatus";
+      return say(brief ? `${key}Brief` : key, { on: onLabel(v), status: anyStatusText(v.status) });
+    }
+  },
+  stripBoon: {
+    icon: "fa-solid fa-shield-slash",
+    fields: [text("boon", "guard"), text("on", "strike"), text("who", "initial"), select("local", localOptions, "item"), text("element"), text("species"), text("rank"), text("status")],
+    rules: v => qualityTriggerRules(v, [ACTION.cleanse(v.boon)], v.who || "initial"),
+    text: (v, brief) => say(brief ? "QBlock.stripBoonBrief" : "QBlock.stripBoon", { on: onLabel(v), boon: anyStatusText(v.boon) })
+  },
+  selfCleanse: {
+    icon: "fa-solid fa-broom",
+    fields: [text("status"), text("on", "crit"), text("who", "self"), select("local", localOptions, "item")],
+    rules: v => qualityTriggerRules(v, [ACTION.cleanse(v.status || "")], v.who || "self"),
+    text: (v, brief) => {
+      const target = v.status ? anyStatusText(v.status) : say("QBlock.allStatuses");
+      const key = v.who === "initial" ? "QBlock.cleanseTarget" : "QBlock.cleanseSelf";
+      return say(brief ? `${key}Brief` : key, { on: onLabel(v), status: target });
+    }
+  },
+  critExtra: {
+    icon: "fa-solid fa-star",
+    fields: [number("amount", 20, 2), select("local", localOptions, "item")],
+    rules: v => [
+      rule(TRIGGER.damageRoll({ local: isLocal(v), itemGroups: ["attack"] }), [ACTION.extraDamage(v.amount)], {
+        predicates: [PREDICATE.check({ outcome: "critical" })],
+        selector: "initial"
+      })
+    ],
+    text: (v, brief) => say(brief ? "QBlock.critExtraBrief" : "QBlock.critExtra", { n: signed(v.amount) })
+  },
+  evenDamage: {
+    icon: "fa-solid fa-dice",
+    fields: [number("amount", 20, 2), select("local", localOptions, "item")],
+    rules: v => [
+      rule(TRIGGER.damageRoll({ local: isLocal(v), itemGroups: ["attack"] }), [ACTION.extraDamage(v.amount)], {
+        predicates: [PREDICATE.check({ outcome: "success", parity: "even" })],
+        selector: "initial"
+      })
+    ],
+    text: (v, brief) => say(brief ? "QBlock.evenDamageBrief" : "QBlock.evenDamage", { n: signed(v.amount) })
+  },
+  vsStatusDamage: {
+    icon: "fa-solid fa-burst",
+    fields: [number("amount", 20, 2), text("status", "guard"), text("scope", "attack"), select("local", localOptions, "item")],
+    rules: v => [
+      rule(
+        TRIGGER.striking({ local: v.scope === "attack" && isLocal(v), itemGroups: v.scope === "spell" ? ["spell"] : [] }),
+        [ACTION.extraDamage(v.amount)],
+        { predicates: [PREDICATE.effect("initial", v.status)], selector: "initial" }
+      )
+    ],
+    text: (v, brief) =>
+      say(brief ? "QBlock.vsStatusDamageBrief" : "QBlock.vsStatusDamage", {
+        n: signed(v.amount),
+        status: anyStatusText(v.status)
+      })
+  },
+  condPierce: {
+    icon: "fa-solid fa-location-arrow",
+    fields: [select("what", scoped("Pierce", ["resistances", "immunities"]), "resistances"), text("on", "crit"), select("local", localOptions, "item"), text("element"), text("species"), text("status")],
+    rules: v => {
+      const traits = v.what === "immunities" ? ["ignore-resistances", "ignore-immunities"] : ["ignore-resistances"];
+      const loc = isLocal(v);
+      const act = [ACTION.traits(...traits)];
+      switch (v.on) {
+        case "crit":
+          return [rule(TRIGGER.damageRoll({ local: loc, itemGroups: ["attack"] }), act, { predicates: [PREDICATE.check({ outcome: "critical" })], selector: "initial" })];
+        case "species":
+          return [rule(TRIGGER.damageRoll({ local: loc, itemGroups: ["attack"] }), act, { predicates: [PREDICATE.species("initial", v.species)], selector: "initial" })];
+        case "boss":
+          return [rule(TRIGGER.damageRoll({ local: loc, itemGroups: ["attack"] }), act, { predicates: [PREDICATE.rank(["elite", "champion"])], selector: "initial" })];
+        case "status":
+          return [rule(TRIGGER.damageRoll({ local: loc, itemGroups: ["attack"] }), act, { predicates: [PREDICATE.effect("initial", v.status)], selector: "initial" })];
+        case "crisis":
+          return [rule(TRIGGER.damageRoll({ local: loc, itemGroups: ["attack"] }), act, { predicates: [PREDICATE.effect("initial", "crisis")], selector: "initial" })];
+        case "spellStatus":
+          return [rule(TRIGGER.damageRoll({ itemGroups: ["spell"] }), act, { predicates: [PREDICATE.effect("initial", v.status)], selector: "initial" })];
+        case "spellSingle":
+          return [rule(TRIGGER.damageRoll({ itemGroups: ["spell"] }), act, { predicates: [PREDICATE.targeting("single")], selector: "initial" })];
+        case "spellCrit":
+          return [rule(TRIGGER.damageRoll({ itemGroups: ["spell"] }), act, { predicates: [PREDICATE.check({ outcome: "critical" })], selector: "initial" })];
+        case "element":
+          return [rule(TRIGGER.damageRoll({ damageTypes: [v.element] }), act, { selector: "initial" })];
+        case "shard":
+          return [rule(TRIGGER.damageRoll(), act, { predicates: [PREDICATE.traits(["elemental-shard"])], selector: "initial" })];
+        default:
+          return [];
+      }
+    },
+    text: (v, brief) => say(brief ? "QBlock.condPierceBrief" : "QBlock.condPierce", { on: onLabel(v), what: say(`Pierce.${v.what}`) })
+  },
+  condLeech: {
+    icon: "fa-solid fa-droplet",
+    fields: [text("on", "crit"), select("local", localOptions, "item")],
+    rules: v => [
+      rule(TRIGGER.damageRoll({ local: isLocal(v), itemGroups: ["attack"] }), [ACTION.traits("absorb-half")], {
+        predicates: [v.on === "crit" ? PREDICATE.check({ outcome: "critical" }) : PREDICATE.effect("initial", "crisis")],
+        selector: "initial"
+      })
+    ],
+    text: (v, brief) => say(brief ? "QBlock.condLeechBrief" : "QBlock.condLeech", { on: onLabel(v) })
+  },
+  condRecover: {
+    icon: "fa-solid fa-heart-circle-plus",
+    fields: [select("resource", resourceOptions, "hp"), number("amount", 50, 2), text("on", "selfCrisis"), select("local", localOptions, "item"), text("element"), text("species"), text("status")],
+    rules: (v, env) => recoverRule(v, env),
+    text: (v, brief) =>
+      say(brief ? "QBlock.condRecoverBrief" : "QBlock.condRecover", {
+        on: onLabel(v),
+        n: v.amount,
+        resource: resourceText(v.resource)
+      })
+  },
+  condDrain: {
+    icon: "fa-solid fa-heart-circle-minus",
+    fields: [select("resource", resourceOptions, "mp"), number("amount", 50, 2), text("on", "hit"), select("local", localOptions, "item"), text("status")],
+    rules: v => {
+      const act = [ACTION.resource(v.resource, -v.amount)];
+      if (v.on === "struck") return [rule(TRIGGER.struck({ itemGroups: ["attack", "spell"] }), act, { selector: "source" })];
+      const preds = [PREDICATE.enemy(), ...(v.on === "status" ? [PREDICATE.effect("initial", v.status)] : [])];
+      return [rule(TRIGGER.wounded({ local: isLocal(v) }), act, { predicates: preds, selector: "initial" })];
+    },
+    text: (v, brief) =>
+      say(brief ? "QBlock.condDrainBrief" : "QBlock.condDrain", {
+        on: onLabel(v),
+        n: v.amount,
+        resource: resourceText(v.resource)
+      })
+  },
+  condCheckBonus: {
+    icon: "fa-solid fa-crosshairs",
+    fields: [number("amount", 5, 1), text("on", "magicSingle"), text("attribute")],
+    rules: v => {
+      const act = [ACTION.bonus(v.amount)];
+      switch (v.on) {
+        case "magicSingle":
+          return [rule(TRIGGER.rolling(["magic"]), act, { predicates: [PREDICATE.targeting("single")], selector: "self" })];
+        case "magicCrisis":
+          return [rule(TRIGGER.rolling(["magic"]), act, { predicates: [PREDICATE.effect("initial", "crisis")], selector: "self" })];
+        case "magicBoss":
+          return [
+            rule(TRIGGER.rolling(["magic"]), act, {
+              predicates: [PREDICATE.rank(["elite", "champion"]), PREDICATE.effect("initial", "crisis", "none")],
+              selector: "self"
+            })
+          ];
+        case "openSupport":
+          return [rule(TRIGGER.rolling(["open", "support"]), act, { selector: "self" })];
+        case "openSupportGroup":
+          return [rule(TRIGGER.rolling(["open", "support", "group"]), act, { selector: "self" })];
+        case "opposedAttr":
+          return [rule(TRIGGER.rolling(["opposed"]), act, { predicates: [PREDICATE.uses(v.attribute || "wlp")], selector: "self" })];
+        default:
+          return [];
+      }
+    },
+    text: (v, brief) =>
+      say(brief ? `QBlock.check.${v.on}Brief` : `QBlock.check.${v.on}`, {
+        n: signed(v.amount),
+        attribute: v.attribute ? attributeText(v.attribute) : ""
+      })
+  },
+  condHealBonus: {
+    icon: "fa-solid fa-hand-holding-heart",
+    fields: [number("amount", 20, 2), text("on", "foeCrisis")],
+    rules: v => [
+      rule(TRIGGER.healRoll(), [ACTION.extraResource(v.amount)], {
+        predicates: [PREDICATE.effect("initial", "crisis")],
+        selector: "self"
+      })
+    ],
+    text: (v, brief) => say(brief ? "QBlock.condHealBonusBrief" : "QBlock.condHealBonus", { n: signed(v.amount) })
+  },
+  crisisGuard: {
+    icon: "fa-solid fa-chess-rook",
+    fields: [number("amount", 20, 2)],
+    rules: v => [
+      rule(TRIGGER.struck({ itemGroups: ["attack", "spell"] }), [ACTION.extraDamage(-v.amount)], {
+        predicates: [PREDICATE.effect("self", "crisis")],
+        selector: "self"
+      })
+    ],
+    text: (v, brief) => say(brief ? "QBlock.crisisGuardBrief" : "QBlock.crisisGuard", { n: v.amount })
+  },
+  itemThrift: {
+    icon: "fa-solid fa-sack-dollar",
+    fields: [number("amount", 3, 1), number("atLeast", 6, 3)],
+    rules: v => [rule(TRIGGER.itemCost(v.atLeast), [ACTION.expense(-v.amount)], { selector: "self" })],
+    text: (v, brief) => say(brief ? "QBlock.itemThriftBrief" : "QBlock.itemThrift", { n: v.amount, least: v.atLeast })
+  }
+};
+
+const passiveBlock = id => PASSIVES[id] ?? QUALITY_BLOCKS[id] ?? RITES[id];
 
 export function compilePassives(list, itemType = null, env = {}) {
   const out = { changes: [], rules: [], own: [], progress: null };
@@ -556,7 +1104,7 @@ export function compileTrigger({ when, if: conditions, then, who }, { name, auto
 }
 
 // npc não tem PI, mexer nisso quebra a automação do sistema
-const usesIP = value => value.resource === "ip";
+const usesIP = value => value.resource === "ip" || value.id === "itemThrift";
 export const withoutIP = recipe => ({
   ...recipe,
   passives: recipe.passives.filter(v => !usesIP(v)),
@@ -591,4 +1139,4 @@ export function* problems(recipe, item, actor = item?.actor) {
   // duas armas assim ficariam se respondendo
   if (item && then.some(v => v.id === "retaliate") && ownKey("damage", item.type)) yield ["weaponRetaliates"];
 }
-export const blockOf = (part, id) => ({ passives: { ...PASSIVES, ...RITES }, when: WHEN, if: IF, then: THEN })[part]?.[id] ?? null;
+export const blockOf = (part, id) => ({ passives: { ...PASSIVES, ...QUALITY_BLOCKS, ...RITES }, when: WHEN, if: IF, then: THEN })[part]?.[id] ?? null;

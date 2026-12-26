@@ -1,5 +1,5 @@
-import { ELEMENTS, SETTINGS } from "../constants.js";
-import { html, t } from "../util.js";
+import { ELEMENTS, MAX_CRAFT_FABULA, SETTINGS } from "../constants.js";
+import { html, raw, t } from "../util.js";
 import { setting } from "../settings.js";
 import { button, confirm, gem } from "../ui.js";
 import { challengeBadge } from "./parts.js";
@@ -20,21 +20,38 @@ export class Play {
   #leaving = false;
   #controls = "";
 
-  constructor({ app, actor, game, core, title, level = 0, training = false }) {
-    Object.assign(this, { app, actor, id: game, Game: GAMES[game], core, title, level, training });
-    this.fabula = training ? 1 : rules.fabulaOf(actor);
+  constructor({ app, actor, game, core, title, level = 0, fabulaSpent = 0, plan = null, training = false }) {
+    Object.assign(this, { app, actor, id: game, Game: GAMES[game], core, title, level, plan, training });
+    this.fabula = training ? MAX_CRAFT_FABULA : rules.fabulaOf(actor);
+    this.fabulaSpent = Math.max(0, Math.min(MAX_CRAFT_FABULA, Math.floor(Number(fabulaSpent) || 0)));
+  }
+
+  get fabulaLeft() {
+    return Math.min(this.fabula, Math.max(0, MAX_CRAFT_FABULA - this.fabulaSpent));
   }
 
   html() {
     const { Game, id, core } = this;
-    const die = rules.statsOf(this.actor)[Game.attribute];
+    const stats = rules.statsOf(this.actor);
+    const die = stats[Game.attribute];
+    const attrLabel = t(ATTRIBUTES[Game.attribute]);
+    const relief = this.plan?.relief ?? (die >= 12 ? 2 : die >= 10 ? 1 : 0);
+    const perks = [];
+    if (relief > 0) perks.push(t("FUF.Play.attrRelief", { n: relief }));
+    if (!setting(SETTINGS.ACCESSIBLE) && die >= 12) perks.push(t("FUF.Play.attrShield"));
+    const dieTip = perks.length
+      ? t("FUF.Play.attributeMaster", { attr: attrLabel, die, perks: perks.join(" · ") })
+      : t("FUF.Play.attributeHint", { attr: attrLabel, die });
+    const left = this.fabulaLeft;
     return html`<div class="fuf-play">
       <header class="fuf-play-head">${gem(core, { size: 38 })}
         <div><h2>${t(`FUF.Game.${id}.name`)}${
           this.training ? html` <small>${t("FUF.Play.training")}</small>` : ""
         }</h2><p>${t(`FUF.Game.${id}.how`)}</p></div>
         ${challengeBadge(this.level)}
-        <span class="fuf-play-die" data-tooltip="${t("FUF.Play.attribute")}">${t(ATTRIBUTES[Game.attribute])} d${die}</span>
+        <span class="fuf-play-die${die >= 10 ? " is-master" : ""}" data-tooltip="${dieTip}">${attrLabel} d${die}${
+          die >= 12 ? html` <i class="fa-solid fa-shield-halved" inert></i>` : ""
+        }</span>
         ${button("leavePlay", "fa-solid fa-door-open", t("FUF.Play.leave"), {}, { kind: "quiet" })}
       </header>
       <div class="fuf-room"><div class="fuf-stage" role="application" aria-label="${t(`FUF.Game.${id}.name`)}. ${t(`FUF.Game.${id}.keys`)}"></div></div>
@@ -49,7 +66,7 @@ export class Play {
         <p class="fuf-play-keys">${t(`FUF.Game.${id}.keys`)}</p>
         <div class="fuf-play-controls"></div>
         <ul class="fuf-helpers" aria-live="polite"></ul>
-        <button type="button" class="fuf-btn fuf-fabula" data-action="fabula" data-tooltip="${t("FUF.Play.fabulaHint")}"><i class="fa-solid fa-star" inert></i><span>${t("FUF.Play.fabula")}</span><b>${this.fabula}</b><kbd>F</kbd></button>
+        <button type="button" class="fuf-btn fuf-fabula" data-action="fabula" data-tooltip="${t("FUF.Play.fabulaHint", { max: MAX_CRAFT_FABULA })}"${left < 1 ? raw(" disabled") : ""}><i class="fa-solid fa-star" inert></i><span>${t("FUF.Play.fabula")}</span><b>${left}/${MAX_CRAFT_FABULA}</b><kbd>F</kbd></button>
       </footer>
     </div>`;
   }
@@ -91,6 +108,7 @@ export class Play {
       element: ELEMENTS[this.core.element],
       stats: rules.statsOf(this.actor),
       level: this.level,
+      fabulaSpent: this.fabulaSpent,
       palette: palette(),
       accessible: setting(SETTINGS.ACCESSIBLE),
       reducedMotion: reducedMotion(),
@@ -152,15 +170,19 @@ export class Play {
   async #spendFabula() {
     const game = this.#game;
     if (this.#spending || !game || !["play", "count"].includes(game.phase)) return;
+    if (this.fabulaSpent >= MAX_CRAFT_FABULA)
+      return void ui.notifications.warn(t("FUF.Play.fabulaLimit", { max: MAX_CRAFT_FABULA }));
     if (this.fabula < 1) return void ui.notifications.warn(t("FUF.Play.noFabula", { name: this.actor.name }));
     this.#spending = true;
     try {
       if (!this.training && !(await rules.spendFabula(this.actor))) return;
       if (!game.useFabula()) return;
       this.fabula--;
+      this.fabulaSpent++;
       const counter = this.root.querySelector(".fuf-fabula");
-      counter.querySelector("b").textContent = this.fabula;
-      counter.disabled = this.fabula < 1;
+      const left = this.fabulaLeft;
+      counter.querySelector("b").textContent = `${left}/${MAX_CRAFT_FABULA}`;
+      counter.disabled = left < 1;
       game.canvas?.focus({ preventScroll: true });
     } finally {
       this.#spending = false;

@@ -1,5 +1,6 @@
 import { MODULE_ID, SYSTEM_ID } from "./constants.js";
 import { registerSettings } from "./settings.js";
+import { namingMode, t } from "./util.js";
 import { initTheme } from "./theme.js";
 import { initChat } from "./chat.js";
 import { initLive } from "./live.js";
@@ -18,7 +19,14 @@ Hooks.once("init", () => {
     onDown: () => (toggleForge(), true)
   });
   const { initRules, ...operations } = rules;
-  game.modules.get(MODULE_ID).api = Object.freeze({ ...operations, open: openForge, extract: openExtraction, askOverload: overload });
+  game.modules.get(MODULE_ID).api = Object.freeze({
+    ...operations,
+    open: openForge,
+    extract: openExtraction,
+    askOverload: overload,
+    namingMode,
+    pantheonLabel: id => t(`FUF.Grimoire.pantheon.${id}`)
+  });
   if (game.system.id !== SYSTEM_ID) return;
   initRules();
   initChat();

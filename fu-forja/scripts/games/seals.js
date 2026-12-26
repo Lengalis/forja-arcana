@@ -63,12 +63,17 @@ export class Seals extends Minigame {
     const { dex, ins, mig, wlp } = this.step;
     this.temper = TEMPER[this.core.element] ?? {};
     this.preview = this.accessible || ins >= 1;
-    // VON: erros que não zeram a fileira
-    this.grace = wlp;
-    this.pace = (this.temper.pace ?? 1) * (1 + 0.07 * mig + 0.03 * ins);
-    const cursed = this.core.instability * 4 * (1 - 0.12 * ins) + this.level * 0.2 + (this.temper.cursed ?? 0);
+    // VON: erros que não zeram a fileira (2 por degrau acima de d6)
+    this.grace = wlp * 2;
+    this.pace = (this.temper.pace ?? 1) * (1 + 0.11 * mig + 0.07 * ins);
+    const cursed = this.core.instability * 4 * (1 - 0.22 * ins) + Math.max(0, this.level - 1) * 0.24 + (this.temper.cursed ?? 0);
+    const bump = this.accessible || this.level === 0 ? 0 : this.level >= 6 ? 2 : this.level > 2 ? 1 : 0;
     this.rows = LENGTHS.map((length, i) =>
-      this.#makeRow(Math.max(3, length + (this.temper.length ?? 0) + (this.level > 1 && i < 4 ? 1 : 0) - (i > 2 ? Math.floor(dex / 1.5) : 0)), i, cursed)
+      this.#makeRow(
+        clamp(length + (this.temper.length ?? 0) + (i < 4 || this.level >= 6 ? bump : 0) - (i > 1 ? Math.floor(dex) : 0), 3, 8),
+        i,
+        cursed
+      )
     );
     this.index = 0;
     this.combo = 0;
@@ -92,7 +97,7 @@ export class Seals extends Minigame {
     const cracks = i === 0 ? 0 : Math.floor(cursed * (0.5 + i * 0.12) + this.random());
     for (let k = 0; k < Math.min(cracks, Math.ceil(length / 2)); k++) pick().cursed = true;
     if (this.temper.frozen && i > 0) for (let k = 0; k < 1 + (i > 2); k++) pick().frozen = true;
-    const limit = (0.5 + 0.37 * length) * this.pace * (this.accessible ? 1 : 0.89 - this.level * 0.02);
+    const limit = (0.5 + 0.37 * length) * this.pace * (this.accessible ? 1 : Math.max(0.68, 0.94 - this.level * 0.034));
     return { seals, limit, left: limit, at: 0, errors: 0, value: null, mirrored: !!this.temper.mirrored && i % 2 === 1, age: 0 };
   }
 

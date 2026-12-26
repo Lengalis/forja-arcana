@@ -11,7 +11,7 @@ import {
   offerList,
   ladder,
   actionBar,
-  challengeOf,
+  challengePlan,
   effectLines,
   money,
   triggersOff
@@ -46,10 +46,11 @@ export function resolve(app, actor) {
 function socketPanel({ socket, slot, item, forge }) {
   // corrompido, só o mestre desfaz
   const corrupted = !!forge.temper.corruption;
+  const socketEffects = socket.effectIds.map(id => item.effects.get(id)).filter(Boolean);
   return html`${heading(t("FUF.Socket.title", { n: slot + 1 }))}
-    <div class="fuf-core-detail is-socket">${gem(socket.core, { size: 54 })}<div><strong>${socket.core.name}</strong><p>${coreLine(socket.core)}</p>
+    <div class="fuf-core-detail is-socket">${gem(socket.core, { size: 50 })}<div><strong>${socket.core.name}</strong><p>${coreLine(socket.core)}</p>
       <p class="${gradeTone(socket.grade)}"><b class="fuf-tone">${gradeName(socket.grade)}</b> <span class="fuf-soft">${t("FUF.Socket.score", { score: socket.score })}</span></p></div></div>
-    ${effectLines(socket.effectIds.map(id => item.effects.get(id)).filter(Boolean))}
+    ${socketEffects.length ? html`<div class="fuf-socket-effects"><h4>${t("FUF.Enchant.sum")}</h4>${effectLines(socketEffects)}</div>` : ""}
     ${
       corrupted && !game.user.isGM
         ? ""
@@ -57,22 +58,61 @@ function socketPanel({ socket, slot, item, forge }) {
       ${
         corrupted
           ? ""
-          : html`${button("overload", "fa-solid fa-burst", t("FUF.Overload.button"), {}, { tooltip: t("FUF.Overload.hint") })}
-      ${button("remove", "fa-solid fa-link-slash", t("FUF.Remove.button"), {}, { kind: "quiet", tooltip: t("FUF.Remove.hint") })}`
+          : html`${button("overload", "fa-solid fa-burst", t("FUF.Overload.button"), {}, { kind: "danger", tooltip: t("FUF.Overload.hint") })}
+      ${button("remove", "fa-solid fa-link-slash", t("FUF.Remove.button"), {}, { tooltip: t("FUF.Remove.hint") })}`
       }
-      ${button("restore", "fa-solid fa-rotate-left", t("FUF.Restore.button"), {}, { kind: "quiet", tooltip: t("FUF.Restore.hint") })}</div>`
+      <div class="fuf-socket-restore">${button("restore", "fa-solid fa-rotate-left", t("FUF.Restore.button"), {}, { kind: "quiet", tooltip: t("FUF.Restore.hint") })}</div></div>`
     }`;
 }
 
 function links(forge) {
-  const names = [
-    forge.word && ["fa-solid fa-book-open", rules.listWords().find(w => w.id === forge.word.id)?.name],
-    forge.duo && ["fa-solid fa-link", rules.listDuos().find(d => d.id === forge.duo.id)?.name]
-  ].filter(n => n?.[1]);
-  return names.map(([icon, name]) => html` <span class="fuf-awake tone-gold"><i class="${icon}" inert></i>${name}</span>`);
+  const pills = [];
+  if (forge.word) {
+    const isApex = !!forge.word.apex;
+    const w = rules.wordInfo(forge.word.id, isApex);
+    const tip = rules.runeTooltipHtml({
+      name: w.name,
+      img: w.img,
+      badge: isApex ? t("FUF.Grimoire.apexBadge") : t(`FUF.Grimoire.pantheon.${w.pantheon}`),
+      lore: w.lore,
+      sequence: w.sequence,
+      detail: w.detail,
+      junction: isApex ? rules.apexJunctionText(w.apex) : "",
+      isApex
+    });
+    pills.push(
+      html` <button type="button" class="fuf-doc-link is-compact${isApex ? " is-apex" : ""}" data-action="openRune" data-uuid="${w.uuid}" data-tooltip-html="${tip}" data-tooltip-class="fuf-rune-tip"><i class="${isApex ? "fa-solid fa-crown" : "fa-solid fa-book-open"}" inert></i><span>${w.name}</span></button>`
+    );
+  }
+  if (forge.duo) {
+    const isHybrid = !!forge.duo.hybrid;
+    const d = rules.duoInfo(forge.duo.id, isHybrid);
+    const tip = runeTooltipHtml({
+      name: d.name,
+      img: d.img,
+      badge: t(isHybrid ? "FUF.Grimoire.hybridDuos" : "FUF.Grimoire.duos"),
+      sequence: d.elements,
+      detail: d.detail,
+      junction: isHybrid ? t("FUF.Grimoire.hybridDuoReq") : ""
+    });
+    pills.push(
+      html` <button type="button" class="fuf-doc-link is-compact${isHybrid ? " is-hybrid" : ""}" data-action="openRune" data-uuid="${d.uuid}" data-tooltip-html="${tip}" data-tooltip-class="fuf-rune-tip"><i class="${isHybrid ? "fa-solid fa-atom" : "fa-solid fa-link"}" inert></i><span>${d.name}</span></button>`
+    );
+  }
+  return pills;
 }
 
-const levelOf = ({ chosen, forge, quality }) => challengeOf(chosen.core, forge.sockets.some(Boolean), quality?.trigger);
+// complexidade cresce com engastes ocupados, elos ligados, núcleo híbrido e efeito de gatilho (aliviada pelos atributos)
+const planOf = (app, actor, { chosen, forge, slot, quality }) => {
+  const filled = forge.sockets.filter(Boolean).length;
+  const linked = (slot === 0 && forge.links[0]) || (slot === 1 && (forge.links[0] || forge.links[1])) || (slot === 2 && forge.links[1]);
+  return challengePlan({
+    actor,
+    core: chosen.core,
+    extras: [filled >= 1, filled >= 2, quality?.trigger, chosen.core.hybrid || linked],
+    pick: app.state.challengePick ?? null
+  });
+};
 
 export default {
   id: "enchant",
@@ -109,6 +149,7 @@ export default {
     if (!chosen) return { left, center, right: noCores() };
     const check = quality ? rules.check("enchant", params) : { ok: false, error: offers[0]?.disabled || t("FUF.Enchant.noOffer") };
     const cost = quality ? rules.costOf("enchant", params) : null;
+    const plan = planOf(app, actor, r);
     return {
       left,
       center: html`${center}${quality ? ladder(quality.ranks, { fail: t(chosen.core.tier > 1 ? "FUF.Enchant.failCrack" : "FUF.Enchant.failShatter", { tier: chosen.core.tier - 1 }), actor }) : ""}${quality?.trigger ? triggersOff() : ""}`,
@@ -119,7 +160,7 @@ export default {
         check,
         note: t("FUF.Enchant.note"),
         core: chosen.core,
-        level: levelOf(r),
+        plan,
         direct: true,
         primary: { action: "enchant", icon: "fa-solid fa-hammer", label: t("FUF.Enchant.action") }
       })
@@ -127,11 +168,11 @@ export default {
   },
 
   actions: {
-    pickItem: (target, app) => app.set({ item: target.dataset.id, slot: null }),
-    pickSlot: (target, app) => app.set({ slot: Number(target.dataset.slot) }),
-    pickCore: (target, app) => app.set({ core: target.dataset.id, quality: null }),
-    pickQuality: (target, app) => app.set({ quality: target.dataset.id }),
-    freeSlot: (target, app) => app.set({ slot: null }),
+    pickItem: (target, app) => app.set({ item: target.dataset.id, slot: null, challengePick: null }),
+    pickSlot: (target, app) => app.set({ slot: Number(target.dataset.slot), challengePick: null }),
+    pickCore: (target, app) => app.set({ core: target.dataset.id, quality: null, challengePick: null }),
+    pickQuality: (target, app) => app.set({ quality: target.dataset.id, challengePick: null }),
+    freeSlot: (target, app) => app.set({ slot: null, challengePick: null }),
 
     unlockSlot: async (target, app) => {
       const { item } = resolve(app, app.actor);
@@ -148,9 +189,11 @@ export default {
     enchant: (target, app) => {
       const { actor } = app;
       const r = resolve(app, actor);
+      const plan = planOf(app, actor, r);
       return run.forge(app, {
         core: r.chosen.core,
-        level: levelOf(r),
+        level: plan.level,
+        plan,
         title: t("FUF.Enchant.playing", { item: r.item.name, quality: r.quality.name }),
         ranks: r.quality.ranks,
         view: { slot: r.slot },
@@ -159,7 +202,8 @@ export default {
     },
     train: (target, app) => {
       const r = resolve(app, app.actor);
-      return run.train(app, { core: r.chosen.core, level: levelOf(r), title: r.item.name, ranks: r.quality?.ranks, view: { item: r.item } });
+      const plan = planOf(app, app.actor, r);
+      return run.train(app, { core: r.chosen.core, level: plan.level, plan, title: r.item.name, ranks: r.quality?.ranks, view: { item: r.item } });
     },
     direct: (target, app) => {
       const r = resolve(app, app.actor);

@@ -1,5 +1,6 @@
 // Base dos minigames: canvas, loop, entrada, contagem e placar.
 // Todo jogo desenha em coordenadas de STAGE, a escala fica aqui.
+import { CHALLENGES, MAX_CRAFT_FABULA } from "../constants.js";
 import { clamp, seeded } from "../util.js";
 
 export const STAGE = Object.freeze({ w: 760, h: 420 });
@@ -15,7 +16,7 @@ export class Minigame {
   static icon = "fa-solid fa-hammer";
   static turnBased = false;
 
-  // stats: tamanho dos dados (6 a 12), level: dificuldade de 0 a 4
+  // stats: tamanho dos dados (6 a 12), level: dificuldade de 0 a 7
   // onState: no máximo 10x por segundo
   constructor({
     core,
@@ -23,6 +24,7 @@ export class Minigame {
     stats,
     palette,
     level = 0,
+    fabulaSpent = 0,
     seed = (Math.random() * 2 ** 32) >>> 0,
     accessible = false,
     reducedMotion = false,
@@ -32,12 +34,15 @@ export class Minigame {
     Object.assign(this, { core, element, palette, seed, accessible, reducedMotion, sound, onState });
     this.random = seeded(seed);
     this.stats = stats;
-    this.level = accessible ? 0 : level;
+    this.level = accessible ? 0 : clamp(Math.floor(Number(level) || 0), 0, CHALLENGES - 1);
     // degraus acima do d6 (0 a 3)
     this.step = Object.fromEntries(Object.entries(stats).map(([key, die]) => [key, clamp((die - 6) / 2, 0, 3)]));
+    this.primaryStep = this.step[this.constructor.attribute] ?? 0;
     this.time = 0;
-    this.shields = 0;
+    // maestria d12 no atributo principal concede 1 escudo protetor inicial
+    this.shields = !accessible && this.primaryStep >= 3 ? 1 : 0;
     this.fabula = 0;
+    this.fabulaCap = Math.max(0, MAX_CRAFT_FABULA - Math.max(0, Math.floor(Number(fabulaSpent) || 0)));
     this.slowLeft = 0;
     this.shake = 0;
     this.freeze = 0;
@@ -177,9 +182,9 @@ export class Minigame {
     this.canvas?.remove();
   }
 
-  // quem desconta o ponto da ficha é a janela
+  // quem desconta o ponto da ficha é a janela (limite de MAX_CRAFT_FABULA por forja)
   useFabula() {
-    if (this.phase !== "play" && this.phase !== "count") return false;
+    if ((this.phase !== "play" && this.phase !== "count") || this.fabula >= this.fabulaCap) return false;
     this.fabula++;
     this.slowLeft = SLOW.seconds;
     this.shields++;

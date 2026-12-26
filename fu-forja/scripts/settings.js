@@ -1,4 +1,4 @@
-import { CHALLENGES, MODULE_ID, SETTINGS } from "./constants.js";
+import { CHALLENGES, MODULE_ID, NAMING_MODES, SETTINGS } from "./constants.js";
 
 const world = { scope: "world", config: true };
 const client = { scope: "client", config: true };
@@ -10,6 +10,16 @@ export const setSetting = (key, value) => game.settings.set(MODULE_ID, key, valu
 
 export function registerSettings({ onChange, games }) {
   const register = (key, data) => game.settings.register(MODULE_ID, key, { ...(data.config ? label(key) : {}), onChange, ...data });
+  // alterna entre Modo Imersão (títulos lendários) e Modo Referência (mitologias originais)
+  register(SETTINGS.NAMING_MODE, {
+    ...world,
+    type: String,
+    default: NAMING_MODES.IMMERSION,
+    choices: {
+      [NAMING_MODES.IMMERSION]: "FUF.Settings.namingMode.immersion",
+      [NAMING_MODES.REFERENCE]: "FUF.Settings.namingMode.reference"
+    }
+  });
   register(SETTINGS.OPEN, { ...world, type: Boolean, default: true });
   register(SETTINGS.COSTS, { ...world, type: Boolean, default: true });
   register(SETTINGS.LEVEL_CAP, { ...world, type: Boolean, default: true });

@@ -166,11 +166,88 @@ function onDefeat({ actor }) {
   announce();
 }
 
+// mapa preguiçoso UUID -> dados da runa para exibir o mini-popup temático em qualquer link @UUID do Foundry
+let runeLookup = null;
+function lookupRuneByUuid(uuid) {
+  if (!uuid?.startsWith(`Compendium.${rules.RUNES_PACK}.Item.`)) return null;
+  if (!runeLookup) {
+    runeLookup = new Map();
+    for (const id of rules.wordIds()) {
+      const w = rules.wordInfo(id);
+      runeLookup.set(w.uuid, { kind: "word", id });
+      if (w.apex) runeLookup.set(w.apex.uuid, { kind: "apex", id });
+    }
+    for (const id of rules.duoIds()) {
+      runeLookup.set(rules.runeUuid("duo", id), { kind: "duo", id });
+    }
+    for (const id of rules.duoHybridIds()) {
+      runeLookup.set(rules.runeUuid("duoHybrid", id), { kind: "duoHybrid", id });
+    }
+    for (const id of rules.ailmentIds()) {
+      runeLookup.set(rules.ailmentUuid(id), { kind: "ailment", id });
+    }
+  }
+  const hit = runeLookup.get(uuid);
+  if (!hit) return null;
+  if (hit.kind === "ailment") {
+    const a = rules.ailmentInfo(hit.id);
+    return rules.runeTooltipHtml({
+      name: a.name,
+      img: a.img,
+      badge: t("FUF.Grimoire.ailments"),
+      sequence: a.element ? [a.element] : [],
+      detail: a.detail
+    });
+  }
+  if (hit.kind === "duo" || hit.kind === "duoHybrid") {
+    const d = rules.duoInfo(hit.id, hit.kind === "duoHybrid");
+    return rules.runeTooltipHtml({
+      name: d.name,
+      img: d.img,
+      badge: t(hit.kind === "duoHybrid" ? "FUF.Grimoire.hybridDuos" : "FUF.Grimoire.duos"),
+      sequence: d.elements,
+      detail: d.detail
+    });
+  }
+  const isApex = hit.kind === "apex";
+  const w = rules.wordInfo(hit.id, isApex);
+  return rules.runeTooltipHtml({
+    name: w.name,
+    img: w.img,
+    badge: isApex ? t("FUF.Grimoire.apexBadge") : t(`FUF.Grimoire.pantheon.${w.pantheon}`),
+    lore: w.lore,
+    sequence: w.sequence,
+    detail: w.detail,
+    junction: isApex ? rules.apexJunctionText(w.apex) : "",
+    isApex
+  });
+}
+
+let tipListenerBound = false;
+function initRuneLinkTooltips() {
+  if (tipListenerBound || typeof document === "undefined") return;
+  tipListenerBound = true;
+  const selector = `a.content-link[data-uuid^="Compendium.${rules.RUNES_PACK}.Item."]`;
+  document.body.addEventListener("pointerover", event => {
+    const link = event.target?.closest?.(selector);
+    if (!link || link.contains(event.relatedTarget)) return;
+    const tip = lookupRuneByUuid(link.dataset.uuid);
+    if (tip) game.tooltip?.activate?.(link, { html: tip, cssClass: "fuf-rune-tip" });
+  });
+  document.body.addEventListener("pointerout", event => {
+    const link = event.target?.closest?.(selector);
+    if (!link || link.contains(event.relatedTarget)) return;
+    game.tooltip?.deactivate?.();
+  });
+}
+
 export function initSheets() {
   Hooks.on("renderActorSheetV2", decorateActor);
   Hooks.on("renderItemSheetV2", decorateItem);
   Hooks.on("renderChatMessageHTML", decorateAttack);
   Hooks.on(DEFEAT_EVENT, onDefeat);
+  Hooks.once("ready", initRuneLinkTooltips);
+  if (game.ready) initRuneLinkTooltips();
   live.onMessage("defeat", ({ uuid }) => {
     if (game.user.isActiveGM) onDefeat({ actor: fromUuidSync(uuid, { strict: false }) });
   });

@@ -17,13 +17,20 @@ import {
   select
 } from "../ui.js";
 import { GAMES } from "../games/index.js";
-import { gradeCap } from "../rules/index.js";
+import { gradeCap, statsOf, wordInfo, duoInfo, runeTooltipHtml, apexJunctionText } from "../rules/index.js";
+
+const ATTR_LABEL = Object.freeze({
+  dex: "FU.AttributeDexAbbr",
+  ins: "FU.AttributeInsAbbr",
+  mig: "FU.AttributeMigAbbr",
+  wlp: "FU.AttributeWlpAbbr"
+});
 
 const MILESTONES = [
-  { at: 5, key: "link1", done: forge => forge.links[0] },
-  { at: 12, key: "slot2", done: forge => forge.slots >= 2 },
-  { at: 25, key: "slot3", done: forge => forge.slots >= 3 },
-  { at: 40, key: "link2", done: forge => forge.links[1] }
+  { at: 4, key: "slot2", done: forge => forge.slots >= 2 },
+  { at: 8, key: "link1", done: forge => forge.links[0] },
+  { at: 15, key: "slot3", done: forge => forge.slots >= 3 },
+  { at: 24, key: "link2", done: forge => forge.links[1] }
 ];
 
 const quantityOf = item => item.system.quantity?.value ?? 1;
@@ -79,7 +86,7 @@ const arc = (from, to, r = RIM) =>
     .map(n => n.toFixed(1))
     .join(" ")}`;
 const SOCKET_ANGLES = [128, 90, 52];
-const GAUGE = { from: 156, sweep: 228, max: 40 };
+const GAUGE = { from: 156, sweep: 228, max: 24 };
 const gaugeAngle = value => GAUGE.from + (Math.min(value, GAUGE.max) / GAUGE.max) * GAUGE.sweep;
 const place = degrees => {
   const [x, y] = polar(degrees);
@@ -175,38 +182,77 @@ export function nameplate(item, forge, extra = "") {
   const bits = [typeLabel(item), forge.word || forge.duo ? "" : qualityOf(item)].filter(Boolean);
   return html`<div class="fuf-nameplate"><h2>${item.name}</h2>
     <p>${bits.join(" · ")}${extra}</p>
-    <p class="fuf-soft">${resonanceText(forge)}${
+    <p class="fuf-nameplate-meta"><span class="fuf-res-pill"><i class="fa-solid fa-sparkles" inert></i>${resonanceText(forge)}</span>${
       forge.temper.heat
         ? html` <span class="fuf-heat" data-tooltip="${t("FUF.Heat.hint")}"><i class="fa-solid fa-fire-flame-curved" inert></i>${t("FUF.Heat.label", { heat: forge.temper.heat, points: forge.temper.heat * 3 })}</span>`
         : ""
     }</p></div>`;
 }
 
-const textOf = description =>
-  Object.assign(document.createElement("template"), { innerHTML: description ?? "" }).content.textContent.trim();
+const linesOf = description => {
+  const tpl = Object.assign(document.createElement("template"), { innerHTML: description ?? "" });
+  const ps = [...tpl.content.querySelectorAll("p")].map(p => p.textContent.trim()).filter(Boolean);
+  return ps.length ? ps.join("\n") : tpl.content.textContent.trim();
+};
 
-// uma receita pode ter virado dois efeitos, mostra uma vez
+// uma receita pode ter virado dois efeitos, mostra uma vez com resumo curto e mini-popup temático
 export function effectLines(effects) {
   const seen = new Map();
-  for (const effect of effects)
-    if (effect.flags?.[MODULE_ID]?.[FLAGS.EFFECT]) seen.set(`${effect.name}${textOf(effect.description)}`, effect);
-  return html`<ul class="fuf-effects">${[...seen.values()].map(
-    effect => html`<li><strong>${effect.name}</strong><span>${textOf(effect.description)}</span></li>`
-  )}</ul>`;
+  for (const effect of effects) {
+    const meta = effect.flags?.[MODULE_ID]?.[FLAGS.EFFECT];
+    if (meta) seen.set(`${effect.name}${linesOf(effect.description)}`, { effect, meta });
+  }
+  return html`<ul class="fuf-effects">${[...seen.values()].map(({ effect, meta }) => {
+    if (meta.kind === "word" && meta.id) {
+      const isApex = !!meta.apex;
+      const w = wordInfo(meta.id, isApex);
+      const tip = runeTooltipHtml({
+        name: w.name,
+        img: w.img,
+        badge: isApex ? t("FUF.Grimoire.apexBadge") : t(`FUF.Grimoire.pantheon.${w.pantheon}`),
+        lore: w.lore,
+        sequence: w.sequence,
+        detail: w.detail,
+        junction: isApex ? apexJunctionText(w.apex) : "",
+        isApex
+      });
+      return html`<li><button type="button" class="fuf-doc-link is-compact${isApex ? " is-apex" : ""}" data-action="openRune" data-uuid="${w.uuid}" data-tooltip-html="${tip}" data-tooltip-class="fuf-rune-tip"><img class="fuf-doc-icon" src="${w.img}" alt="">${isApex ? html`<i class="fa-solid fa-crown fuf-chosen-crown" inert></i>` : ""}<span>${w.name}</span></button><span>${w.brief}</span></li>`;
+    }
+    if (meta.kind === "duo" && meta.id) {
+      const isHybrid = !!meta.hybrid;
+      const d = duoInfo(meta.id, isHybrid);
+      const tip = runeTooltipHtml({
+        name: d.name,
+        img: d.img,
+        badge: t(isHybrid ? "FUF.Grimoire.hybridDuos" : "FUF.Grimoire.duos"),
+        sequence: d.elements,
+        detail: d.detail,
+        junction: isHybrid ? t("FUF.Grimoire.hybridDuoReq") : ""
+      });
+      return html`<li><button type="button" class="fuf-doc-link is-compact${isHybrid ? " is-hybrid" : ""}" data-action="openRune" data-uuid="${d.uuid}" data-tooltip-html="${tip}" data-tooltip-class="fuf-rune-tip"><img class="fuf-doc-icon" src="${d.img}" alt="">${
+        isHybrid ? html`<i class="fa-solid fa-atom fuf-hybrid-mark" inert></i>` : ""
+      }<span>${d.name}</span></button><span>${d.brief}</span></li>`;
+    }
+    const detail = linesOf(effect.description);
+    const tip = runeTooltipHtml({ name: effect.name, img: effect.img, detail, clickable: false });
+    return html`<li><span class="fuf-doc-link is-static" data-tooltip-html="${tip}" data-tooltip-class="fuf-rune-tip">${
+      effect.img ? html`<img class="fuf-doc-icon" src="${effect.img}" alt="">` : ""
+    }<span>${effect.name}</span></span><span>${detail.split("\n")[0]}</span></li>`;
+  })}</ul>`;
 }
 
-// Map de id pra ordem mostrada
-export function coreTray(cores, chosen, { action = "pickCore", detail = true } = {}) {
+// Map de id pra ordem mostrada; showHeading=false evita título duplicado no catálogo oficial
+export function coreTray(cores, chosen, { action = "pickCore", detail = true, showHeading = true } = {}) {
   const title = t("FUF.Cores.title");
   const single = [...chosen.keys()].at(-1);
   const shown = cores.find(c => c.item.id === single);
-  return html`${heading(title, game.user.isGM ? iconButton("makeCore", "fa-solid fa-plus", t("FUF.Cores.make")) : "")}
+  return html`${showHeading ? heading(title, game.user.isGM ? iconButton("makeCore", "fa-solid fa-plus", t("FUF.Cores.make")) : "") : ""}
     ${
       cores.length
         ? html`<div class="fuf-tray" role="listbox" aria-label="${title}"${chosen.size > 1 ? html` aria-multiselectable="true"` : ""} data-roving="grid" data-scroll="cores">${cores.map(
             ({ item, core, disabled }) => {
               const on = chosen.has(item.id);
-              return html`<button type="button" role="option" class="fuf-core${on ? " is-on" : ""}" aria-selected="${String(on)}" draggable="true" data-action="${action}" data-id="${item.id}" data-drag-core="${item.id}" aria-label="${`${item.name}: ${coreLine(core)}`}" data-tooltip="${`${item.name}: ${coreLine(core)}`}"${disabled ? raw(" disabled") : ""}>${gem(core, { size: 42 })}<small>${tierName(core.tier)}</small>${
+              return html`<button type="button" role="option" class="fuf-core${on ? " is-on" : ""}" aria-selected="${String(on)}" draggable="true" data-action="${action}" data-id="${item.id}" data-drag-core="${item.id}" aria-label="${`${item.name}: ${coreLine(core)}`}" data-tooltip="${`${item.name}: ${coreLine(core)}`}"${disabled ? raw(" disabled") : ""}>${gem(core, { size: 38 })}<small>${tierName(core.tier)}</small>${
                 chosen.get(item.id)
                   ? html`<b class="fuf-core-order">${chosen.get(item.id)}</b>`
                   : quantityOf(item) > 1
@@ -229,37 +275,125 @@ export const noCores = () =>
       )
     : empty("fa-regular fa-gem", t("FUF.Empty.cores.title"), t("FUF.Empty.cores.player"));
 
+// cartão de espécime do núcleo com micro-barras de Pureza e Instabilidade
 function coreDetail({ item, core }) {
-  return html`<div class="fuf-core-detail"><strong>${item.name}</strong><p>${coreLine(core)}</p>
-    <dl><div data-tooltip="${t("FUF.Core.purityHint")}"><dt>${t("FUF.Core.purity")}</dt><dd>${percent(core.purity)}</dd></div>
-    <div data-tooltip="${t("FUF.Core.instabilityHint")}"><dt>${t("FUF.Core.instability")}</dt><dd>${percent(core.instability)}</dd></div></dl></div>`;
+  const instabTone = core.instability >= 0.3 ? "tone-danger" : core.instability >= 0.15 ? "tone-gold" : "tone-ok";
+  return html`<div class="fuf-core-detail">
+    <div class="fuf-core-head">
+      ${gem(core, { size: 32, icon: false })}
+      <div class="fuf-core-title"><strong>${item.name}</strong><p>${coreLine(core)}</p></div>
+    </div>
+    <dl class="fuf-core-meters">
+      <div class="fuf-core-stat tone-info" data-tooltip="${t("FUF.Core.purityHint")}">
+        <span class="fuf-core-stat-row"><dt>${t("FUF.Core.purity")}</dt><dd>${percent(core.purity)}</dd></span>
+        <span class="fuf-microbar" aria-hidden="true"><span style="--value:${Math.min(1, core.purity).toFixed(2)}"></span></span>
+      </div>
+      <div class="fuf-core-stat ${instabTone}" data-tooltip="${t("FUF.Core.instabilityHint")}">
+        <span class="fuf-core-stat-row"><dt>${t("FUF.Core.instability")}</dt><dd>${percent(core.instability)}</dd></span>
+        <span class="fuf-microbar" aria-hidden="true"><span style="--value:${Math.min(1, core.instability).toFixed(2)}"></span></span>
+      </div>
+    </dl>
+  </div>`;
 }
 
 export function offerList(offers, quality) {
-  return html`${heading(t("FUF.Offers.title"))}<div class="fuf-offers" role="listbox" aria-label="${t("FUF.Offers.title")}" data-roving data-scroll="offers">${offers.map(
+  const activeCount = offers.filter(o => !o.disabled).length;
+  return html`${heading(t("FUF.Offers.title"), html`<span class="fuf-count-pill">${activeCount}</span>`)}<div class="fuf-offers" role="listbox" aria-label="${t("FUF.Offers.title")}" data-roving data-scroll="offers">${offers.map(
     o => html`
-    <button type="button" role="option" class="fuf-offer${o === quality ? " is-on" : ""}" aria-selected="${String(o === quality)}" data-action="pickQuality" data-id="${o.id}"${o.disabled ? raw(" disabled") : ""}>
-      <i class="${o.icon}" inert></i><span class="fuf-row-text"><span class="fuf-row-name">${o.name}${
-        o.trigger
-          ? html` <i class="fa-solid fa-bolt fuf-trigger" data-tooltip="${t("FUF.Offers.trigger")}" role="img" aria-label="${t("FUF.Offers.trigger")}"></i>`
+    <button type="button" role="option" class="fuf-offer${o === quality ? " is-on" : ""}${o.recommended ? " is-rec" : ""}" aria-selected="${String(o === quality)}" data-action="pickQuality" data-id="${o.id}"${o.disabled ? raw(" disabled") : ""}>
+      <i class="${o.icon}" inert></i><span class="fuf-row-text"><span class="fuf-row-name"><span>${o.name}</span><span class="fuf-offer-badges">${
+        o.recommended
+          ? html`<span class="fuf-offer-rec" data-tooltip="${t("FUF.Offers.recommended")}" role="img" aria-label="${t("FUF.Offers.recommended")}"><i class="fa-solid fa-star" inert></i></span>`
           : ""
-      }</span><small>${o.disabled || o.summary}</small></span>
+      }${
+        o.trigger
+          ? html`<i class="fa-solid fa-bolt fuf-trigger" data-tooltip="${t("FUF.Offers.trigger")}" role="img" aria-label="${t("FUF.Offers.trigger")}"></i>`
+          : ""
+      }</span></span><small>${o.disabled || o.summary}</small></span>
     </button>`
   )}</div>`;
 }
 
-// tier do núcleo, mais um por complicação (item já encantado, efeito com gatilho). O modo acessível fica no nível 0.
+// tier do núcleo (1 Brasa .. 4 Inferno), mais um por complicação até 7 (Apoteose). Modo acessível fica no nível 0 (Centelha).
 export function challengeOf(core, ...extras) {
   if (setting(SETTINGS.ACCESSIBLE)) return 0;
   const fixed = setting(SETTINGS.CHALLENGE);
-  return fixed === "auto" ? Math.min(CHALLENGES - 1, core.tier - 1 + extras.filter(Boolean).length) : Number(fixed);
+  const raw = fixed === "auto" ? (core?.tier ?? 1) + extras.filter(Boolean).length : Number(fixed);
+  return Math.max(0, Math.min(CHALLENGES - 1, Number.isFinite(raw) ? raw : 1));
 }
 
-export const challengeBadge = level =>
-  html`<span class="fuf-challenge" data-tooltip="${t("FUF.Challenge.hint")}"><span>${t("FUF.Challenge.label")}</span><b>${t(`FUF.Challenge.${level}`)}</b><span class="fuf-flames" inert>${Array.from(
+function plannedGameId(core) {
+  const choice = setting(SETTINGS.GAME_CHOICE);
+  const ids = Object.keys(GAMES);
+  if (choice === "random") return null;
+  if (ids.includes(choice)) return choice;
+  return SPECIES[core?.species]?.game ?? ids[0];
+}
+
+// calcula dificuldade base, desbloqueio por atributos do personagem (d10 = -1, d12 = -2, conjunto veterano = -1 extra) e nível escolhido
+export function challengePlan({ actor, core, base = null, extras = [], pick = null }) {
+  if (setting(SETTINGS.ACCESSIBLE)) {
+    return { base: 0, min: 0, level: 0, relief: 0, fixed: true, attr: null, die: 8, totalDice: 32, statRelief: 0, vetRelief: 0 };
+  }
+  const fixedSetting = setting(SETTINGS.CHALLENGE);
+  const rawBase = fixedSetting === "auto" ? (base ?? (core?.tier ?? 1) + extras.filter(Boolean).length) : Number(fixedSetting);
+  const clampedBase = Math.max(0, Math.min(CHALLENGES - 1, Number.isFinite(rawBase) ? rawBase : 1));
+  const gameId = core ? plannedGameId(core) : null;
+  const attr = gameId ? (GAMES[gameId]?.attribute ?? "dex") : null;
+  const stats = actor ? statsOf(actor) : { dex: 8, ins: 8, mig: 8, wlp: 8 };
+  const totalDice = Object.values(stats).reduce((sum, n) => sum + Number(n || 6), 0);
+  const die = attr ? (stats[attr] ?? 8) : Math.max(6, Math.min(12, Math.floor(totalDice / 8) * 2));
+  const statRelief = die >= 12 ? 2 : die >= 10 ? 1 : 0;
+  const vetRelief = totalDice >= 38 && die >= 10 ? 1 : 0;
+  const relief = fixedSetting === "auto" ? Math.min(3, statRelief + vetRelief) : 0;
+  const min = Math.max(0, clampedBase - relief);
+  const level = fixedSetting !== "auto" ? clampedBase : Number.isInteger(pick) ? Math.max(min, Math.min(CHALLENGES - 1, pick)) : min;
+  return { base: clampedBase, min, level, relief, fixed: fixedSetting !== "auto", attr, die, totalDice, statRelief, vetRelief };
+}
+
+export const challengeFlames = level =>
+  html`<span class="fuf-flames" inert>${Array.from(
     { length: CHALLENGES },
-    (_, i) => html`<i class="fa-solid fa-fire${i <= level ? " is-lit" : ""}"></i>`
-  )}</span></span>`;
+    (_, i) => html`<i class="fa-solid fa-fire${i <= level ? " is-lit" : ""}${i >= CHALLENGES - 2 ? " is-apex-flame" : ""}"></i>`
+  )}</span>`;
+
+export const challengeBadge = level =>
+  html`<span class="fuf-challenge" data-tooltip="${t("FUF.Challenge.hint")}"><span>${t("FUF.Challenge.label")}</span><b>${t(`FUF.Challenge.${level}`)}</b>${challengeFlames(level)}</span>`;
+
+export function challengeControl(plan) {
+  if (!plan || plan.fixed) return challengeBadge(plan?.level ?? 0);
+  const attrName = plan.attr ? t(ATTR_LABEL[plan.attr]) : t("FUF.Challenge.avgAttr");
+  const options = Array.from({ length: CHALLENGES }, (_, lv) => {
+    const name = t(`FUF.Challenge.${lv}`);
+    if (lv < plan.min) {
+      const gap = plan.base - lv;
+      const req = gap === 1 ? `${attrName} d10` : gap === 2 ? `${attrName} d12` : `${attrName} d12+`;
+      return { value: String(lv), label: `🔒 ${name} (${req})`, disabled: true };
+    }
+    if (lv < plan.base) return { value: String(lv), label: `${name} (${attrName} d${plan.die})` };
+    if (lv === plan.base) return { value: String(lv), label: plan.relief > 0 ? `${name} (${t("FUF.Challenge.baseTag")})` : name };
+    return { value: String(lv), label: `${name} (+${lv - plan.base})` };
+  });
+  const tip =
+    plan.relief > 0
+      ? t("FUF.Challenge.statHint", {
+          base: t(`FUF.Challenge.${plan.base}`),
+          min: t(`FUF.Challenge.${plan.min}`),
+          attr: attrName,
+          die: plan.die,
+          relief: plan.relief
+        })
+      : t("FUF.Challenge.unlockHint", { attr: attrName, die: plan.die });
+  return html`<label class="fuf-challenge is-picker" data-tooltip="${tip}"><span>${t("FUF.Challenge.label")}</span>${select(
+    { field: "challengePick" },
+    options,
+    String(plan.level)
+  )}${challengeFlames(plan.level)}${
+    plan.relief > 0 || plan.die >= 10
+      ? html`<span class="fuf-stat-relief${plan.die >= 12 ? " is-apex" : ""}">${attrName} d${plan.die}${plan.relief > 0 ? ` −${plan.relief}` : ""}</span>`
+      : ""
+  }</label>`;
+}
 
 export function ladder(ranks, { fail, reached = null, actor = null } = {}) {
   const cap = GRADES[gradeCap(actor)].min;
@@ -288,18 +422,17 @@ export function openAutomation() {
 
 function gameSelect(core) {
   const species = SPECIES[core?.species]?.game;
-  return html`<label class="fuf-game-choice"><span>${t("FUF.Choice.label")}</span>${select(
-    { field: "gameChoice" },
-    [
-      {
-        value: "species",
-        label: species ? t("FUF.Choice.speciesNamed", { game: t(`FUF.Game.${species}.name`) }) : t("FUF.Choice.species")
-      },
-      { value: "random", label: t("FUF.Choice.random") },
-      ...Object.keys(GAMES).map(id => ({ value: id, label: t(`FUF.Game.${id}.name`) }))
-    ],
-    setting(SETTINGS.GAME_CHOICE)
-  )}</label>`;
+  const current = setting(SETTINGS.GAME_CHOICE);
+  const options = [
+    {
+      value: "species",
+      label: species ? t("FUF.Choice.speciesNamed", { game: t(`FUF.Game.${species}.name`) }) : t("FUF.Choice.species")
+    },
+    { value: "random", label: t("FUF.Choice.random") },
+    ...Object.keys(GAMES).map(id => ({ value: id, label: t(`FUF.Game.${id}.name`) }))
+  ];
+  const currentLabel = options.find(o => o.value === current)?.label ?? options[0].label;
+  return html`<label class="fuf-game-choice" data-tooltip="${currentLabel}"><span>${t("FUF.Choice.label")}</span>${select({ field: "gameChoice" }, options, current)}</label>`;
 }
 
 export function chooseGame(core) {
@@ -310,8 +443,8 @@ export function chooseGame(core) {
   return SPECIES[core.species]?.game ?? ids[0];
 }
 
-// hint: falta escolher algo, não é erro
-export function actionBar({ actor, cost = null, check = null, note = "", core = null, level = null, direct = false, extra = "", primary }) {
+// hint: falta escolher algo, não é erro; separa parâmetros de minigame (setup) dos botões de ação (cta)
+export function actionBar({ actor, cost = null, check = null, note = "", core = null, level = null, plan = null, direct = false, extra = "", primary }) {
   const blocked = check && !check.ok;
   const have = zenitOf(actor);
   return html`<div class="fuf-bar-info">
@@ -324,21 +457,24 @@ export function actionBar({ actor, cost = null, check = null, note = "", core = 
       }${extra}
       ${
         blocked && check.hint
-          ? html`<p class="fuf-bar-note"><span>${check.hint}</span></p>`
+          ? html`<p class="fuf-bar-note"><i class="fa-solid fa-circle-info" inert></i><span>${check.hint}</span></p>`
           : blocked
             ? html`<p class="fuf-bar-note tone-danger" role="status"><i class="fa-solid fa-circle-exclamation" inert></i><span>${check.error}</span></p>`
             : (check?.warnings?.length ? check.warnings : note ? [note] : [])
                 .slice(0, 2)
-                .map(w => html`<p class="fuf-bar-note"><span>${w}</span></p>`)
+                .map(w => html`<p class="fuf-bar-note"><i class="fa-solid fa-circle-info" inert></i><span>${w}</span></p>`)
       }
     </div>
     <div class="fuf-bar-actions">
       ${
         core
-          ? html`${level === null ? "" : challengeBadge(level)}${gameSelect(core)}${button("train", "fa-solid fa-dumbbell", t("FUF.Bar.train"), {}, { kind: "quiet", tooltip: t("FUF.Bar.trainHint") })}`
+          ? html`<div class="fuf-bar-setup">${plan ? challengeControl(plan) : level === null ? "" : challengeBadge(level)}${gameSelect(core)}</div>`
           : ""
       }
-      ${direct && game.user.isGM ? button("direct", "fa-solid fa-hand-sparkles", t("FUF.Bar.direct"), {}, { kind: "quiet", disabled: blocked, tooltip: t("FUF.Bar.directHint") }) : ""}
-      ${button(primary.action, primary.icon, primary.label, {}, { kind: primary.danger ? "danger" : "primary", disabled: blocked || primary.disabled })}
+      <div class="fuf-bar-cta">
+        ${core ? button("train", "fa-solid fa-dumbbell", t("FUF.Bar.train"), {}, { kind: "quiet", tooltip: t("FUF.Bar.trainHint") }) : ""}
+        ${direct && game.user.isGM ? button("direct", "fa-solid fa-hand-sparkles", t("FUF.Bar.direct"), {}, { kind: "quiet", disabled: blocked, tooltip: t("FUF.Bar.directHint") }) : ""}
+        ${button(primary.action, primary.icon, primary.label, {}, { kind: primary.danger ? "danger" : "primary", disabled: blocked || primary.disabled })}
+      </div>
     </div>`;
 }

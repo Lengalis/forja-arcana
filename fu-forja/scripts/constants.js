@@ -6,6 +6,7 @@ export const SOCKET_NAME = `module.${MODULE_ID}`;
 export const FLAGS = Object.freeze({ CORE: "core", FORGE: "forge", EFFECT: "effect" });
 
 export const SETTINGS = Object.freeze({
+  NAMING_MODE: "namingMode",
   OPEN: "open",
   COSTS: "costs",
   START_SLOTS: "startSlots",
@@ -20,6 +21,11 @@ export const SETTINGS = Object.freeze({
   ACCESSIBLE: "accessible",
   SOUND: "sound",
   GAME_CHOICE: "gameChoice"
+});
+
+export const NAMING_MODES = Object.freeze({
+  IMMERSION: "immersion",
+  REFERENCE: "reference"
 });
 
 // basic = ataque de ficha de npc
@@ -52,15 +58,18 @@ export const SPECIES = Object.freeze({
 export const GRADES = Object.freeze({
   fail: { min: 0, level: 0, label: "FUF.Grade.fail", tone: "danger" },
   normal: { min: 40, level: 0, label: "FUF.Grade.normal", tone: "soft" },
-  great: { min: 58, level: 11, label: "FUF.Grade.great", tone: "ok" },
-  rare: { min: 72, level: 21, label: "FUF.Grade.rare", tone: "info" },
-  masterwork: { min: 85, level: 31, label: "FUF.Grade.masterwork", tone: "epic" },
-  mythic: { min: 96, level: 41, label: "FUF.Grade.mythic", tone: "gold" }
+  great: { min: 60, level: 10, label: "FUF.Grade.great", tone: "ok" },
+  rare: { min: 75, level: 20, label: "FUF.Grade.rare", tone: "info" },
+  masterwork: { min: 88, level: 30, label: "FUF.Grade.masterwork", tone: "epic" },
+  mythic: { min: 98, level: 40, label: "FUF.Grade.mythic", tone: "gold" }
 });
 export const gradeOf = score => Object.keys(GRADES).findLast(key => score >= GRADES[key].min) ?? "fail";
 
-// dificuldade dos minigames, de 0 a 4
-export const CHALLENGES = 5;
+// dificuldade dos minigames, de 0 (Centelha) a 7 (Apoteose)
+export const CHALLENGES = 8;
+
+// limite máximo de Pontos de Fabula que podem ser gastos numa mesma forja
+export const MAX_CRAFT_FABULA = 2;
 
 export const TIERS = Object.freeze({
   1: { label: "FUF.Tier.1", zenit: 250 },

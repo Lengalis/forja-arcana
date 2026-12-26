@@ -23,7 +23,7 @@ import {
   stud
 } from "./kit.js";
 
-const CELL = 45;
+const BASE_CELL = 45;
 const BOARD = { x: 284, y: 204 };
 const TRAY = { x: 482, y: 44, w: 238, h: 282, cols: 2 };
 const TRAY_CELL = 21;
@@ -35,28 +35,25 @@ const GAUGE = { x: 64, y: 68, w: 22, h: 284 };
 const TICKS = Object.values(GRADES)
   .slice(1)
   .map(grade => grade.min / 100);
-const POINTS = { fill: 42, links: 28, marks: 14, mode: 16, lift: 4 };
+const POINTS = { fill: 38, links: 26, marks: 14, mode: 22, lift: 4 };
 const CALM = { fill: 50, links: 35, marks: 15, mode: 0, lift: 3 };
 
-// Cada partida sorteia um jeito de jogar. Do Inferno pra cima entra também a ampulheta.
-//   calm: sem relógio, cada retirada custa    hourglass: contra o tempo
-//   beat: solte a peça quando o aro fechar    fog: marcas e cores somem
-//   mercury: a peça na mão gira sozinha
-const MODES = [
-  ["calm", "hourglass", "beat"],
-  ["calm", "hourglass", "beat", "fog"],
-  ["hourglass", "beat", "fog", "mercury"],
-  ["beat", "fog", "mercury"],
-  ["beat", "fog", "mercury"]
-];
-const PIECES = 8;
-const MAX_SIZE = [8, 7];
-const NOTICE = 3.6;
-const HOURGLASS = { brisk: 3.8, limit: [13, 12.2, 11.5, 10.8, 10] };
-const BEAT = { every: [1.6, 1.5, 1.4, 1.3, 1.2], perfect: 0.085, good: 0.17 };
+// Cada partida sorteia regras extras conforme dificuldade e complexidade do encanto:
+//   calm: sem relógio, cada retirada custa      hourglass: contra o tempo
+//   beat: solte a peça quando o aro fechar      pulse: solte quando a agulha cruzar o centro dourado
+//   fog: marcas e cores somem                   mercury: a peça na mão gira sozinha
+//   surge: a peça troca se demorar na mão       seal: encaixe primeiro a peça marcada pelo selo dourado
+const TIMING_MODES = ["beat", "pulse"];
+const STYLE_MODES = ["fog", "mercury", "surge", "seal"];
+const MAX_SIZE = [9, 7];
+const NOTICE = 2.8;
+const HOURGLASS = { brisk: 3.4, limit: [14.5, 12.5, 11.6, 10.8, 10.0, 9.2, 8.5, 7.9] };
+const BEAT = { every: [1.75, 1.55, 1.45, 1.35, 1.25, 1.15, 1.06, 0.98], perfect: 0.08, good: 0.16 };
 const BEAT_WORTH = { perfect: 1, good: 0.6, off: 0.1 };
-const FOG = [6, 5.5, 5, 4.5, 4];
-const MERCURY = [3.4, 3.2, 2.9, 2.6, 2.3];
+const PULSE = { period: [1.65, 1.45, 1.36, 1.28, 1.2, 1.12, 1.04, 0.96], perfect: 0.16, good: 0.34 };
+const FOG = [7.2, 6.0, 5.4, 4.8, 4.3, 3.8, 3.3, 2.9];
+const MERCURY = [4.0, 3.4, 3.1, 2.8, 2.5, 2.2, 1.95, 1.75];
+const SURGE = [6.8, 5.8, 5.3, 4.8, 4.3, 3.9, 3.5, 3.2];
 
 // 24 casas cada, sempre cabe seis peças de quatro
 const SHAPES = {
@@ -70,17 +67,17 @@ const SHAPES = {
   light: ["..XX..", "XXXXXX", ".XXXX.", ".XXXX.", "XXXXXX", "..XX.."],
   poison: ["..X..", ".XXX.", "XXXXX", "XXXXX", "XXXXX", "XXXXX"]
 };
-// cores bem diferentes da do núcleo
+// cores bem diferentes da do núcleo (4 parceiras = até 5 pares / 10 peças)
 const PARTNERS = {
-  physical: ["fire", "ice", "poison"],
-  air: ["fire", "dark", "light"],
-  bolt: ["dark", "air", "fire"],
-  dark: ["light", "air", "fire"],
-  earth: ["ice", "poison", "dark"],
-  fire: ["ice", "poison", "light"],
-  ice: ["fire", "light", "poison"],
-  light: ["dark", "ice", "fire"],
-  poison: ["dark", "light", "fire"]
+  physical: ["fire", "ice", "poison", "bolt"],
+  air: ["fire", "dark", "light", "earth"],
+  bolt: ["dark", "air", "fire", "ice"],
+  dark: ["light", "air", "fire", "poison"],
+  earth: ["ice", "poison", "dark", "bolt"],
+  fire: ["ice", "poison", "light", "dark"],
+  ice: ["fire", "light", "poison", "earth"],
+  light: ["dark", "ice", "fire", "air"],
+  poison: ["dark", "light", "fire", "ice"]
 };
 const TETROMINOES = {
   I: [
@@ -161,30 +158,53 @@ export class Matrix extends Minigame {
   setup() {
     const { dex, ins, mig, wlp } = this.step;
     const { element, instability } = this.core;
+    const lvl = Math.min(this.level, HOURGLASS.limit.length - 1);
     const shape = SHAPES[element] ?? SHAPES.physical;
     const drawn = shape.flatMap((row, y) => [...row].flatMap((char, x) => (char === "X" ? [[x, y]] : [])));
-    this.count = this.accessible ? 6 : PIECES;
-    this.modes = this.#drawModes();
+    // complexidade do tabuleiro sobe com dificuldade + tier/híbrido do encanto (sempre par: 6, 8 ou 10 peças)
+    const complexity = this.level + ((this.core?.tier ?? 1) >= 4 ? 1 : 0) + (this.core?.hybrid ? 1 : 0);
+    this.count = this.accessible || this.level === 0 ? 6 : complexity <= 1 ? 6 : complexity <= 4 ? 8 : 10;
+    this.modes = this.#drawModes(complexity);
     this.points = this.accessible ? CALM : POINTS;
     this.colors = [element, ...(PARTNERS[element] ?? PARTNERS.physical)];
-    const unrest = instability * (1 - 0.25 * wlp);
-    do this.#shapeBoard(this.#grow(drawn, this.count - drawn.length / 4));
-    while (!this.#makePuzzle(dex));
-    this.origin = { x: BOARD.x - (this.size[0] * CELL) / 2, y: BOARD.y - (this.size[1] * CELL) / 2 };
-    this.marks = this.#makeMarks(this.accessible ? 6 : Math.max(1, 3 + ins - Math.round(unrest * 4)));
-    // VIG: quantas peças pode tirar sem perder ponto
-    this.lifts = this.accessible ? Infinity : Math.max(1, 3 + mig - Math.round(unrest * 5) - Math.floor(this.level / 2));
+    const unrest = instability * (1 - 0.28 * wlp);
+    let built = false;
+    for (let tries = 0; tries < 40 && !built; tries++) {
+      this.#shapeBoard(this.#grow(drawn, this.count - drawn.length / 4));
+      built = this.#makePuzzle(dex);
+    }
+    if (!built) {
+      this.count = 6;
+      this.#shapeBoard(drawn);
+      while (!this.#makePuzzle(dex));
+    }
+    this.cellSize = Math.min(BASE_CELL, Math.floor(332 / this.size[0]), Math.floor(306 / this.size[1]));
+    this.origin = { x: BOARD.x - (this.size[0] * this.cellSize) / 2, y: BOARD.y - (this.size[1] * this.cellSize) / 2 };
+    this.marks = this.#makeMarks(this.accessible ? 6 : Math.max(2, 3 + ins + Math.floor(this.level / 3) - Math.round(unrest * 3)));
+    // VIG: retiradas livres escalam forte com o atributo
+    this.lifts = this.accessible ? Infinity : Math.max(1, 3 + Math.ceil(mig * 1.5) - Math.round(unrest * 4) - Math.floor(this.level / 2));
     this.freeLifts = this.lifts;
     this.paid = 0;
     this.taken = 0;
     this.clock = 0;
-    this.limit = this.count * HOURGLASS.limit[this.level] + ins * 3;
-    this.brisk = this.count * HOURGLASS.brisk + ins * 1.5;
+    this.limit = this.count * HOURGLASS.limit[lvl] + ins * 5.5;
+    this.brisk = this.count * HOURGLASS.brisk + ins * 2.5;
+    this.timingWide = 1 + dex * 0.14;
+    this.fogDelay = FOG[lvl] + ins * 0.6;
     this.beats = [];
-    this.every = BEAT.every[this.level] + 0.04 * wlp;
-    this.spinIn = MERCURY[this.level];
+    this.pulseScores = [];
+    this.every = BEAT.every[lvl] + 0.09 * wlp;
+    this.pulsePeriod = PULSE.period[lvl] + 0.1 * wlp;
+    this.mercuryEvery = MERCURY[lvl] + 0.35 * wlp;
+    this.spinIn = this.mercuryEvery;
+    this.surgeEvery = SURGE[lvl] + 0.55 * wlp;
+    this.surgeIn = this.surgeEvery;
+    this.surgesHit = 0;
+    this.sealsHit = 0;
+    this.sealsMissed = 0;
+    this.sealedIdx = this.modes.includes("seal") ? Math.floor(this.random() * this.pieces.length) : -1;
     this.par = this.links(this.pieces.map(piece => this.#cellsAt(piece, piece.home))).value;
-    this.selected = 0;
+    this.selected = this.sealedIdx >= 0 ? this.sealedIdx : 0;
     this.cursor = { x: Math.floor(this.size[0] / 2) - 1, y: Math.floor(this.size[1] / 2) - 1 };
     this.hover = null;
     this.drag = null;
@@ -196,11 +216,32 @@ export class Matrix extends Minigame {
     this.#settleCursor();
   }
 
-  #drawModes() {
+  #drawModes(complexity) {
     if (this.accessible) return ["calm"];
-    const pool = MODES[this.level];
-    const first = pool[Math.floor(this.random() * pool.length)];
-    return this.level >= 3 ? [first, "hourglass"] : [first];
+    const pick = list => list[Math.floor(this.random() * list.length)];
+    if (this.level === 0) return [pick(["calm", "hourglass", "seal"])];
+    if (this.level === 1) return [pick(["calm", "hourglass", "beat", "pulse", "seal"])];
+    if (this.level === 2) return [pick(["hourglass", "beat", "pulse", "fog", "seal", "surge"])];
+    if (this.level === 3) {
+      const primary = pick([...TIMING_MODES, ...STYLE_MODES]);
+      return complexity >= 4 && this.random() < 0.5 ? [primary, "hourglass"] : [primary];
+    }
+    if (this.level === 4) {
+      const primary = this.random() < 0.55 ? pick(TIMING_MODES) : pick(STYLE_MODES);
+      return [primary, "hourglass"];
+    }
+    if (this.level === 5) {
+      const timing = pick(TIMING_MODES);
+      const style = pick(STYLE_MODES);
+      return this.random() < 0.55 ? [timing, "hourglass"] : [timing, style];
+    }
+    if (this.level === 6) {
+      const timing = pick(TIMING_MODES);
+      const style = pick(STYLE_MODES);
+      return this.random() < 0.68 ? [timing, style, "hourglass"] : [style, "hourglass"];
+    }
+    // Apoteose (nível 7): sempre 3 regras (timing + estilo + ampulheta)
+    return [pick(TIMING_MODES), pick(STYLE_MODES), "hourglass"];
   }
 
   // gruda mais peças na forma do elemento, sempre onde encosta em mais lados
@@ -209,6 +250,7 @@ export class Matrix extends Minigame {
     for (let i = 0; i < extra; i++) {
       const taken = new Set(out.map(([x, y]) => keyOf(x + 4, y + 4)));
       const spots = [];
+      const fallback = [];
       for (const { cells: piece } of OPTIONS)
         for (let y = -3; y <= MAX_SIZE[1]; y++)
           for (let x = -3; x <= MAX_SIZE[0]; x++) {
@@ -222,8 +264,11 @@ export class Matrix extends Minigame {
               0
             );
             if (touch >= 3) spots.push({ at, worth: touch + this.random() * 2.5 });
+            else if (touch >= 2) fallback.push({ at, worth: touch + this.random() * 2.5 });
           }
-      out = [...out, ...spots.reduce((best, spot) => (spot.worth > best.worth ? spot : best)).at];
+      const list = spots.length ? spots : fallback;
+      if (!list.length) break;
+      out = [...out, ...list.reduce((best, spot) => (spot.worth > best.worth ? spot : best)).at];
     }
     return out;
   }
@@ -248,7 +293,9 @@ export class Matrix extends Minigame {
   #makePuzzle(dex) {
     const placed = [];
     const used = new Set();
+    let steps = 0;
     const solve = () => {
+      if (++steps > 4500) return false;
       const open = this.cells.find(([x, y]) => !used.has(keyOf(x, y)));
       if (!open) return true;
       for (const option of this.#shuffle(OPTIONS)) {
@@ -275,41 +322,52 @@ export class Matrix extends Minigame {
     this.pieces = this.#shuffle(
       placed.map(({ name, rotation, at }, i) => ({ name, color: colors[i], home: { rotation, ...at }, rotation: 0, at: null, age: 9 }))
     );
-    // DES: parte das peças já vem na rotação certa
-    this.pieces.forEach((piece, i) => (piece.rotation = i < 2 * dex ? piece.home.rotation : Math.floor(this.random() * 4)));
+    // DES: bem mais peças já vêm na rotação certa
+    this.pieces.forEach((piece, i) => (piece.rotation = i < 3 * dex ? piece.home.rotation : Math.floor(this.random() * 4)));
     this.pieces = this.#shuffle(this.pieces);
     return true;
   }
 
   // separa em pares de cor com o máximo de contato
   #pairUp(placed) {
+    const n = placed.length;
     const spots = placed.map(piece => this.#cellsAt(piece, { rotation: piece.rotation, ...piece.at }));
-    const touch = (a, b) =>
-      spots[a].reduce(
-        (sum, [x, y]) => sum + SIDES.filter(([dx, dy]) => spots[b].some(cell => cell[0] === x + dx && cell[1] === y + dy)).length,
-        0
-      );
-    let best = { worth: -1 };
-    const pair = (left, pairs) => {
+    const adj = Array.from({ length: n }, () => new Array(n).fill(0));
+    for (let a = 0; a < n; a++) {
+      for (let b = a + 1; b < n; b++) {
+        const tCount = spots[a].reduce(
+          (sum, [x, y]) => sum + SIDES.filter(([dx, dy]) => spots[b].some(cell => cell[0] === x + dx && cell[1] === y + dy)).length,
+          0
+        );
+        adj[a][b] = adj[b][a] = tCount;
+      }
+    }
+    let best = { worth: -1, pairs: [] };
+    const pair = (left, pairs, sum, allPos) => {
       if (!left.length) {
-        const contacts = pairs.map(([a, b]) => touch(a, b));
-        const worth = contacts.reduce((sum, n) => sum + n, 0) + (contacts.every(n => n > 0) ? 10 : 0);
+        const worth = sum + (allPos ? 10 : 0);
         if (worth > best.worth) best = { worth, pairs };
         return;
       }
       const [first, ...rest] = left;
-      for (const other of rest)
+      for (const other of rest) {
+        const w = adj[first][other];
         pair(
           rest.filter(i => i !== other),
-          [...pairs, [first, other]]
+          [...pairs, [first, other]],
+          sum + w,
+          allPos && w > 0
         );
+      }
     };
     pair(
       placed.map((_, i) => i),
-      []
+      [],
+      0,
+      true
     );
     const colors = [];
-    best.pairs.forEach(([a, b], i) => (colors[a] = colors[b] = this.colors[i]));
+    best.pairs.forEach(([a, b], i) => (colors[a] = colors[b] = this.colors[i % this.colors.length]));
     return colors;
   }
 
@@ -373,13 +431,21 @@ export class Matrix extends Minigame {
 
   // quanto a pessoa foi bem no jeito sorteado, de 0 a 1
   #worth(id) {
-    if (id === "hourglass") return clamp((this.limit - this.clock) / (this.limit - this.brisk), 0, 1);
+    if (id === "hourglass") return clamp((this.limit - this.clock) / Math.max(1, this.limit - this.brisk), 0, 1);
     if (id === "beat") return this.beats.reduce((sum, value) => sum + value, 0) / Math.max(1, this.beats.length);
+    if (id === "pulse") return this.pulseScores.reduce((sum, value) => sum + value, 0) / Math.max(1, this.pulseScores.length);
+    if (id === "seal") return this.sealsHit / Math.max(1, this.sealsHit + this.sealsMissed);
+    if (id === "surge") return clamp(1 - this.surgesHit * 0.25, 0, 1);
     return clamp(1 - this.taken / (this.freeLifts + 1), 0, 1);
   }
 
   get piece() {
     return this.pieces[this.selected] ?? null;
+  }
+
+  // posição da agulha no modo Pulso (-1 a +1, 0 = ponto dourado)
+  get pulseNeedle() {
+    return Math.sin((this.clock / this.pulsePeriod) * Math.PI * 2);
   }
 
   update(dt) {
@@ -394,6 +460,7 @@ export class Matrix extends Minigame {
   }
 
   #runModes(dt) {
+    const lvl = Math.min(this.level, MERCURY.length - 1);
     const before = this.clock;
     this.clock += dt;
     if (this.modes.includes("hourglass")) {
@@ -403,8 +470,19 @@ export class Matrix extends Minigame {
     }
     if (this.modes.includes("beat") && Math.floor(this.clock / this.every) > Math.floor(before / this.every)) this.sound?.play("tap");
     if (this.modes.includes("mercury") && (this.spinIn -= dt) <= 0) {
-      this.spinIn = MERCURY[this.level];
+      this.spinIn = this.mercuryEvery;
       this.rotate();
+    }
+    if (this.modes.includes("surge") && this.piece && !this.piece.at && (this.surgeIn -= dt) <= 0) {
+      this.surgeIn = this.surgeEvery;
+      this.surgesHit++;
+      const others = [...this.pieces.keys()].filter(i => i !== this.selected && !this.pieces[i].at);
+      if (others.length) {
+        this.selected = others[Math.floor(this.random() * others.length)];
+        this.#settleCursor();
+      } else this.rotate();
+      this.sound?.play("warn");
+      this.hit({ freeze: 0, shake: 3 });
     }
   }
 
@@ -415,7 +493,7 @@ export class Matrix extends Minigame {
   }
 
   #markBeat() {
-    const kind = ["perfect", "good"].find(key => this.offBeat <= BEAT[key]) ?? "off";
+    const kind = ["perfect", "good"].find(key => this.offBeat <= BEAT[key] * this.timingWide) ?? "off";
     const { x, y } = this.piece.at;
     this.beats.push(BEAT_WORTH[kind]);
     this.pulses.add("ring", ...this.#center(x + 0.5, y + 0.5), {
@@ -425,8 +503,25 @@ export class Matrix extends Minigame {
     });
   }
 
+  #markPulse() {
+    const off = Math.abs(this.pulseNeedle);
+    const kind = off <= PULSE.perfect * this.timingWide ? "perfect" : off <= PULSE.good * this.timingWide ? "good" : "off";
+    const { x, y } = this.piece.at;
+    this.pulseScores.push(BEAT_WORTH[kind]);
+    this.pulses.add("ring", ...this.#center(x + 0.5, y + 0.5), {
+      r: kind === "perfect" ? 94 : 62,
+      color: kind === "off" ? this.palette.danger : inks(this).gold,
+      width: kind === "perfect" ? 7 : 4
+    });
+  }
+
+  #nextSeal() {
+    const open = [...this.pieces.keys()].filter(i => !this.pieces[i].at);
+    this.sealedIdx = open.length ? open[Math.floor(this.random() * open.length)] : -1;
+  }
+
   get #hidden() {
-    return this.modes.includes("fog") && this.clock > FOG[this.level] && this.closing <= 0 && this.phase !== "done";
+    return this.modes.includes("fog") && this.clock > this.fogDelay && this.closing <= 0 && this.phase !== "done";
   }
 
   place(x, y) {
@@ -437,12 +532,27 @@ export class Matrix extends Minigame {
       this.hit({ freeze: 0, shake: 2 });
       return false;
     }
+    const lvl = Math.min(this.level, MERCURY.length - 1);
+    const placedIdx = this.selected;
     const before = this.board.value;
     const ink = inks(this);
     piece.at = { x, y };
     piece.age = 0;
     if (this.modes.includes("beat")) this.#markBeat();
-    this.spinIn = MERCURY[this.level];
+    if (this.modes.includes("pulse")) this.#markPulse();
+    if (this.modes.includes("seal")) {
+      if (placedIdx === this.sealedIdx) {
+        this.sealsHit++;
+        this.pulses.add("flare", ...this.#center(x + 0.5, y + 0.5), { r: 64, color: ink.gold, life: 0.4 });
+      } else {
+        this.sealsMissed++;
+        this.sound?.play("warn");
+        this.pulses.add("ring", ...this.#center(x + 0.5, y + 0.5), { r: 72, color: this.palette.danger, width: 5 });
+      }
+      this.#nextSeal();
+    }
+    this.spinIn = this.mercuryEvery;
+    this.surgeIn = this.surgeEvery;
     this.board = this.links();
     const gained = this.board.value - before;
     this.sound?.play(gained ? "perfect" : "good", { combo: Math.min(12, this.board.value) });
@@ -454,7 +564,7 @@ export class Matrix extends Minigame {
       for (const edge of this.board.edges.slice(-6))
         this.pulses.add("flare", ...this.#center(edge.x, edge.y), { r: 30, color: ink.goldHot, life: 0.4 });
     }
-    this.selected = this.pieces.findIndex(other => !other.at);
+    this.selected = this.sealedIdx >= 0 && !this.pieces[this.sealedIdx]?.at ? this.sealedIdx : this.pieces.findIndex(other => !other.at);
     this.hover = null;
     this.#settleCursor();
     if (this.selected < 0 && this.score() >= 99.5) this.close();
@@ -526,16 +636,12 @@ export class Matrix extends Minigame {
   }
 
   #center(x, y) {
-    return [this.origin.x + (x + 0.5) * CELL, this.origin.y + (y + 0.5) * CELL];
+    return [this.origin.x + (x + 0.5) * this.cellSize, this.origin.y + (y + 0.5) * this.cellSize];
   }
 
   #onBoard({ x, y }) {
-    return (
-      x > this.origin.x - CELL &&
-      y > this.origin.y - CELL &&
-      x < this.origin.x + (this.size[0] + 1) * CELL &&
-      y < this.origin.y + (this.size[1] + 1) * CELL
-    );
+    const s = this.cellSize;
+    return x > this.origin.x - s && y > this.origin.y - s && x < this.origin.x + (this.size[0] + 1) * s && y < this.origin.y + (this.size[1] + 1) * s;
   }
 
   #aim(point) {
@@ -543,7 +649,7 @@ export class Matrix extends Minigame {
     const { piece } = this;
     if (!piece || piece.at || !this.#onBoard(point)) return;
     const [w, h] = boxOf(turn(TETROMINOES[piece.name], piece.rotation));
-    const [fx, fy] = [(point.x - this.origin.x) / CELL - w / 2, (point.y - this.origin.y) / CELL - h / 2];
+    const [fx, fy] = [(point.x - this.origin.x) / this.cellSize - w / 2, (point.y - this.origin.y) / this.cellSize - h / 2];
     let best = { x: Math.round(fx), y: Math.round(fy), gap: this.fits(piece, Math.round(fx), Math.round(fy)) ? 0 : 0.95 };
     for (let y = Math.floor(fy); y <= Math.ceil(fy); y++) {
       for (let x = Math.floor(fx); x <= Math.ceil(fx); x++) {
@@ -589,7 +695,7 @@ export class Matrix extends Minigame {
       return;
     }
     if (!this.#onBoard(point)) return;
-    const [cx, cy] = [Math.floor((point.x - this.origin.x) / CELL), Math.floor((point.y - this.origin.y) / CELL)];
+    const [cx, cy] = [Math.floor((point.x - this.origin.x) / this.cellSize), Math.floor((point.y - this.origin.y) / this.cellSize)];
     const owner = this.board.owner.get(keyOf(cx, cy));
     this.#aim(point);
     if (this.piece && !this.piece.at && this.fits(this.piece, this.cursor.x, this.cursor.y)) this.place(this.cursor.x, this.cursor.y);
@@ -660,8 +766,9 @@ export class Matrix extends Minigame {
   }
 
   status() {
+    const names = this.modes.map(id => t(`FUF.Game.matrix.mode.${id}.name`)).join(" + ");
     const label = Number.isFinite(this.lifts)
-      ? `${t(`FUF.Game.matrix.mode.${this.modes[0]}.name`)}, ${t("FUF.Game.matrix.lifts", { count: this.lifts })}`
+      ? `${names} · ${t("FUF.Game.matrix.lifts", { count: this.lifts })}`
       : t("FUF.Game.matrix.left", { count: this.pieces.filter(piece => !piece.at).length });
     return {
       progress: this.board.filled / this.cells.length,
@@ -694,6 +801,7 @@ export class Matrix extends Minigame {
       ctx.stroke();
     }
 
+    const s = this.cellSize;
     for (const [grow, style] of [
       [9, metal(ctx, this.origin.x, this.origin.y, this.origin.x + 260, this.origin.y + 280, ink)],
       [4, ink.metalDark],
@@ -702,12 +810,12 @@ export class Matrix extends Minigame {
       ctx.fillStyle = style;
       for (const [x, y] of this.cells) {
         const [cx, cy] = this.#center(x, y);
-        ctx.fillRect(cx - CELL / 2 - grow, cy - CELL / 2 - grow, CELL + grow * 2, CELL + grow * 2);
+        ctx.fillRect(cx - s / 2 - grow, cy - s / 2 - grow, s + grow * 2, s + grow * 2);
       }
     }
     for (const [x, y] of this.cells) {
       const [cx, cy] = this.#center(x, y);
-      const half = CELL / 2 - 2;
+      const half = s / 2 - 2;
       const stone = ctx.createLinearGradient(cx, cy - half, cx, cy + half);
       stone.addColorStop(0, mix(ink.well, ink.shade, ink.light ? 0.16 : 0.35));
       stone.addColorStop(1, mix(ink.well, palette.panel, 0.6));
@@ -716,7 +824,7 @@ export class Matrix extends Minigame {
       ctx.fill();
       ctx.strokeStyle = fade(ink.metal, 0.3);
       ctx.stroke();
-      polygon(ctx, cx, cy, 5, 4);
+      polygon(ctx, cx, cy, 4.5, 4);
       ctx.strokeStyle = fade(ink.metal, 0.35);
       ctx.stroke();
     }
@@ -762,11 +870,12 @@ export class Matrix extends Minigame {
 
   #block(ink, color) {
     const { color: base, glow: light } = this.#tone(color);
+    const s = this.cellSize;
     return layer(
       this,
       `block-${color}`,
       ctx => {
-        const [size, bevelSize] = [CELL, 6];
+        const [size, bevelSize] = [s, Math.max(4, Math.round(s * 0.13))];
         const deep = mix(base, "#000000", ink.light ? 0.3 : 0.45);
         const facet = (fill, points) => {
           ctx.fillStyle = fill;
@@ -813,8 +922,8 @@ export class Matrix extends Minigame {
         ]);
       },
       0,
-      CELL,
-      CELL
+      s,
+      s
     );
   }
 
@@ -870,7 +979,7 @@ export class Matrix extends Minigame {
         ink,
         piece,
         this.#spots(piece),
-        CELL - 1.5,
+        this.cellSize - 1.5,
         (x, y) => {
           const [cx, cy] = this.#center(x, y);
           return [cx, cy + drop];
@@ -887,22 +996,80 @@ export class Matrix extends Minigame {
     if (this.board.filled === this.cells.length && this.closing <= 0)
       glow(ctx, BUTTONS[1].x, BUTTONS[1].y, 48, ink.gold, 0.55 + 0.25 * Math.sin(this.time * 5));
     if (this.modes.includes("beat") && this.closing <= 0) this.#drawBeat(ctx, ink);
+    if (this.modes.includes("pulse") && this.closing <= 0) this.#drawPulseMeter(ctx, ink);
+    if (this.modes.includes("surge") && this.closing <= 0) this.#drawSurgeBar(ctx, ink);
     this.pulses.draw(ctx);
     this.#drawNotice(ctx);
   }
 
   // a cor da peça some um segundo depois de colocada
   #drawFog(ctx, ink, piece) {
+    const s = this.cellSize;
     ctx.save();
     ctx.globalAlpha = clamp((piece.age - 0.9) * 2.5, 0, 1);
     for (const [x, y] of this.#spots(piece)) {
       const [cx, cy] = this.#center(x, y);
       ctx.fillStyle = mix(ink.metal, ink.well, 0.45);
-      ctx.fillRect(cx - CELL / 2 - 1, cy - CELL / 2 - 1, CELL + 2, CELL + 2);
+      ctx.fillRect(cx - s / 2 - 1, cy - s / 2 - 1, s + 2, s + 2);
       ctx.strokeStyle = fade(ink.metalDark, 0.7);
       ctx.lineWidth = 1;
-      ctx.strokeRect(cx - CELL / 2 + 5, cy - CELL / 2 + 5, CELL - 10, CELL - 10);
+      ctx.strokeRect(cx - s / 2 + 5, cy - s / 2 + 5, s - 10, s - 10);
     }
+    ctx.restore();
+  }
+
+  // arco com agulha oscilante do modo Pulso
+  #drawPulseMeter(ctx, ink) {
+    const { piece } = this;
+    if (!piece || piece.at) return;
+    const off = this.hover && !this.#onBoard(this.hover);
+    const [w, h] = boxOf(turn(TETROMINOES[piece.name], piece.rotation));
+    const [x, y] = off ? [this.hover.x, this.hover.y - 44] : this.#center(this.cursor.x + (w - 1) / 2, this.cursor.y + (h - 1) / 2);
+    const py = off ? y : Math.max(46, y - (h * this.cellSize) / 2 - 22);
+    const barW = 92;
+    const needle = this.pulseNeedle;
+    const hit = Math.abs(needle) <= PULSE.perfect * this.timingWide;
+    const good = Math.abs(needle) <= PULSE.good * this.timingWide;
+    ctx.save();
+    roundRect(ctx, x - barW / 2, py - 6, barW, 12, 6);
+    ctx.fillStyle = fade(ink.well, 0.92);
+    ctx.fill();
+    ctx.strokeStyle = ink.metal;
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    // faixa boa e centro dourado
+    const goodW = Math.min(barW - 6, barW * PULSE.good * this.timingWide);
+    const perfW = Math.min(goodW, barW * PULSE.perfect * this.timingWide);
+    ctx.fillStyle = fade(ink.gold, 0.35);
+    ctx.fillRect(x - goodW / 2, py - 4.5, goodW, 9);
+    ctx.fillStyle = ink.light ? ink.goldHot : ink.gold;
+    ctx.fillRect(x - perfW / 2, py - 4.5, perfW, 9);
+    // agulha móvel
+    const nx = x + (needle * (barW - 10)) / 2;
+    ctx.strokeStyle = hit ? "#ffffff" : good ? ink.gold : this.palette.danger;
+    ctx.lineWidth = hit ? 4.5 : 3;
+    ctx.beginPath();
+    ctx.moveTo(nx, py - 10);
+    ctx.lineTo(nx, py + 10);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // barra de sobrecarga sob a placa do tabuleiro
+  #drawSurgeBar(ctx, ink) {
+    const { piece } = this;
+    if (!piece || piece.at) return;
+    const ratio = clamp(this.surgeIn / this.surgeEvery, 0, 1);
+    const bw = 180;
+    const bx = BOARD.x - bw / 2;
+    const by = 396;
+    ctx.save();
+    roundRect(ctx, bx, by, bw, 7, 3.5);
+    ctx.fillStyle = fade(ink.well, 0.9);
+    ctx.fill();
+    ctx.fillStyle = ratio < 0.28 ? this.palette.danger : ink.gold;
+    roundRect(ctx, bx, by, bw * ratio, 7, 3.5);
+    ctx.fill();
     ctx.restore();
   }
 
@@ -944,6 +1111,7 @@ export class Matrix extends Minigame {
 
   #drawMarks(ctx, ink, over) {
     if (this.#hidden) return;
+    const s = this.cellSize;
     for (const mark of this.marks) {
       const done = this.marked(mark);
       const covered = this.board.owner.has(keyOf(mark.x, mark.y));
@@ -954,19 +1122,19 @@ export class Matrix extends Minigame {
         glow(ctx, x, y, 34, ink.gold, 0.8);
         ctx.strokeStyle = ink.light ? ink.goldHot : ink.gold;
         ctx.lineWidth = 2.6;
-        polygon(ctx, x, y, CELL * 0.42, 4);
+        polygon(ctx, x, y, s * 0.42, 4);
         ctx.stroke();
         continue;
       }
       const beat = 0.75 + 0.25 * Math.sin(this.time * 3 + mark.x);
       if (!covered) {
         glow(ctx, x, y, 36, tone.color, 0.5 * beat);
-        glyph(ctx, mark.color, x, y, 13, ink.light ? mix(tone.color, "#000000", 0.25) : tone.color);
+        glyph(ctx, mark.color, x, y, Math.max(10, s * 0.29), ink.light ? mix(tone.color, "#000000", 0.25) : tone.color);
       }
       ctx.strokeStyle = covered ? this.palette.danger : ink.light ? mix(tone.color, "#000000", 0.25) : tone.color;
       ctx.lineWidth = 2;
       ctx.setLineDash([5, 4]);
-      roundRect(ctx, x - CELL / 2 + 4, y - CELL / 2 + 4, CELL - 8, CELL - 8, 5);
+      roundRect(ctx, x - s / 2 + 4, y - s / 2 + 4, s - 8, s - 8, 5);
       ctx.stroke();
       ctx.setLineDash([]);
     }
@@ -987,13 +1155,14 @@ export class Matrix extends Minigame {
 
   #drawGhost(ctx, ink) {
     const { piece } = this;
+    const s = this.cellSize;
     if (this.closing > 0) return;
     if (!piece || piece.at) {
       if (this.hover || this.selected >= 0 || !this.board.filled) return;
       const [x, y] = this.#center(this.cursor.x, this.cursor.y);
       ctx.strokeStyle = this.palette.bright;
       ctx.lineWidth = 3;
-      roundRect(ctx, x - CELL / 2, y - CELL / 2, CELL, CELL, 5);
+      roundRect(ctx, x - s / 2, y - s / 2, s, s, 5);
       ctx.stroke();
       return;
     }
@@ -1003,18 +1172,19 @@ export class Matrix extends Minigame {
       if (!this.drag?.moved) return;
       const shape = turn(TETROMINOES[piece.name], piece.rotation);
       const [w, h] = boxOf(shape);
+      const dragSize = Math.min(32, s);
       this.#drawPiece(
         ctx,
         ink,
         piece,
         shape,
-        32,
-        (x, y) => [this.hover.x + (x + 0.5 - w / 2) * 32, this.hover.y + (y + 0.5 - h / 2) * 32],
+        dragSize,
+        (x, y) => [this.hover.x + (x + 0.5 - w / 2) * dragSize, this.hover.y + (y + 0.5 - h / 2) * dragSize],
         { alpha: 0.9, halo: 0.3 }
       );
       return;
     }
-    this.#drawPiece(ctx, ink, piece, spots, CELL - 1.5, (x, y) => this.#center(x, y), {
+    this.#drawPiece(ctx, ink, piece, spots, s - 1.5, (x, y) => this.#center(x, y), {
       alpha: free ? 0.55 + 0.12 * Math.sin(this.time * 6) : 0.9,
       bad: !free,
       halo: free ? 0.35 : 0
@@ -1026,7 +1196,20 @@ export class Matrix extends Minigame {
       if (piece.at) return;
       const slot = this.#slot(i);
       const chosen = i === this.selected;
-      if (chosen) {
+      const sealed = this.modes.includes("seal") && i === this.sealedIdx;
+      if (sealed) {
+        glow(ctx, slot.x, slot.y, 70, ink.gold, 0.42 + 0.15 * Math.sin(this.time * 6));
+        roundRect(ctx, slot.x - slot.w / 2 + 4, slot.y - slot.h / 2 + 4, slot.w - 8, slot.h - 8, 8);
+        ctx.strokeStyle = ink.light ? ink.goldHot : ink.gold;
+        ctx.lineWidth = 3;
+        ctx.setLineDash([6, 4]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        // emblema do selo dourado no canto superior direito do compartimento
+        const bx = slot.x + slot.w / 2 - 14;
+        const by = slot.y - slot.h / 2 + 14;
+        gem(ctx, bx, by, 7, { color: ink.gold, glow: "#fffbe8" }, 1);
+      } else if (chosen) {
         glow(ctx, slot.x, slot.y, 76, ink.gold, 0.35);
         roundRect(ctx, slot.x - slot.w / 2 + 5, slot.y - slot.h / 2 + 5, slot.w - 10, slot.h - 10, 8);
         ctx.strokeStyle = ink.light ? ink.goldHot : ink.gold;
@@ -1036,7 +1219,7 @@ export class Matrix extends Minigame {
       const shape = turn(TETROMINOES[piece.name], piece.rotation);
       const [w, h] = boxOf(shape);
       const size = chosen ? TRAY_CELL + 1 : TRAY_CELL;
-      const fit = Math.min(size, (slot.h - 18) / h);
+      const fit = Math.min(size, (slot.h - 14) / h, (slot.w - 18) / w);
       this.#drawPiece(ctx, ink, piece, shape, fit, (x, y) => [slot.x + (x + 0.5 - w / 2) * fit, slot.y + (y + 0.5 - h / 2) * fit], {
         alpha: this.drag?.moved && chosen ? 0.3 : 1
       });

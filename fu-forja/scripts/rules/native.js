@@ -18,21 +18,32 @@ const keyed = list =>
 
 export const TRIGGER = Object.freeze({
   // depois do dano aplicado
-  wounded: ({ local = false } = {}) => ({
+  wounded: ({ local = false, resource = "hp", change = "decrement", eventRelation = "source", itemGroups = [], changeThreshold } = {}) => ({
     type: "resourceUpdateRuleTrigger",
-    eventRelation: "source",
-    resource: "hp",
+    eventRelation,
+    resource,
+    change,
+    ...(changeThreshold !== undefined && { changeThreshold: { operator: "greaterThanOrEqual", amount: changeThreshold } }),
+    itemGroups,
+    local
+  }),
+  // quando o próprio portador perde/gasta PV, PM, PI ou Ponto de Fábula (com limiar opcional!)
+  spent: ({ resource = "hp", changeThreshold, itemGroups = [], local = false } = {}) => ({
+    type: "resourceUpdateRuleTrigger",
+    eventRelation: "target",
+    resource,
     change: "decrement",
-    itemGroups: [],
+    ...(changeThreshold !== undefined && { changeThreshold: { operator: "greaterThanOrEqual", amount: changeThreshold } }),
+    itemGroups,
     local
   }),
   // antes do cálculo final
-  striking: ({ local = false, damageType = "", affinity = "" } = {}) => ({
+  striking: ({ local = false, damageType = "", affinity = "", itemGroups = [] } = {}) => ({
     type: "damageRuleTrigger",
     eventRelation: "source",
     damageType,
     affinity,
-    itemGroups: [],
+    itemGroups,
     local
   }),
   struck: ({ damageType = "", affinity = "", itemGroups = [] } = {}) => ({
@@ -43,27 +54,44 @@ export const TRIGGER = Object.freeze({
     itemGroups,
     local: false
   }),
-  check: ({ local = false, checkTypes = ["accuracy"], itemGroups = [] } = {}) => ({
+  check: ({ local = false, checkTypes = ["accuracy"], itemGroups = [], identifier = "" } = {}) => ({
     type: "renderCheckRuleTrigger",
     eventRelation: "source",
     checkTypes,
     itemGroups,
+    identifier,
     local
   }),
-  damageRoll: ({ local = false, itemGroups = [], damageTypes = [] } = {}) => ({
+  damageRoll: ({ local = false, itemGroups = [], damageTypes = [], identifier = "" } = {}) => ({
     type: "calculateDamageRuleTrigger",
     eventRelation: "source",
     itemGroups,
     damageTypes,
+    identifier,
     local
   }),
-  spellCost: ({ atLeast }) => ({
+  spellCost: ({ atLeast, atMost, identifier = "", resource = "mp", expenseSource = "spell", traits = [] } = {}) => ({
     type: "calculateExpenseRuleTrigger",
     eventRelation: "source",
-    resource: "mp",
-    expenseSource: "spell",
-    threshold: { operator: "greaterThanOrEqual", amount: atLeast },
-    traits: { entries: [], quantifier: "any" }
+    resource,
+    expenseSource,
+    identifier,
+    threshold:
+      atLeast !== undefined
+        ? { operator: "greaterThanOrEqual", amount: atLeast }
+        : atMost !== undefined
+          ? { operator: "lessThanOrEqual", amount: atMost }
+          : { operator: "", amount: 0 },
+    traits: { entries: traits, quantifier: "any" }
+  }),
+  expense: ({ resource = "mp", expenseSource = "", identifier = "", operator = "", amount = 0, traits = [], quantifier = "any" } = {}) => ({
+    type: "calculateExpenseRuleTrigger",
+    eventRelation: "source",
+    resource,
+    expenseSource,
+    identifier,
+    threshold: { operator, amount },
+    traits: { entries: traits, quantifier }
   }),
   // rodada e cena não têm dono, com "source" nunca disparam
   round: parity => ({ type: "combatRuleTrigger", eventRelation: "", eventType: "startOfRound", parity }),
@@ -78,26 +106,37 @@ export const TRIGGER = Object.freeze({
     itemGroups: ["attack", "spell"],
     local: false
   }),
-  healed: () => ({
+  healed: ({ resource = "hp", eventRelation = "target", change = "increment", itemGroups = [], local = false, changeThreshold } = {}) => ({
     type: "resourceUpdateRuleTrigger",
-    eventRelation: "target",
-    resource: "hp",
-    change: "increment",
-    itemGroups: [],
-    local: false
+    eventRelation,
+    resource,
+    change,
+    ...(changeThreshold !== undefined && { changeThreshold: { operator: "greaterThanOrEqual", amount: changeThreshold } }),
+    itemGroups,
+    local
   }),
-  healRoll: () => ({
+  healRoll: ({ resource = "hp", change = "increment", eventRelation = "source", itemGroups = [], local = false } = {}) => ({
     type: "calculateResourceRuleTrigger",
-    eventRelation: "source",
-    resource: "hp",
-    change: "increment",
-    itemGroups: [],
-    local: false
+    eventRelation,
+    resource,
+    change,
+    itemGroups,
+    local
   }),
-  rolling: checkTypes => ({ type: "performCheckRuleTrigger", eventRelation: "source", checkTypes, local: false }),
+  rolling: (checkTypes, { local = false, identifier = "" } = {}) => ({
+    type: "performCheckRuleTrigger",
+    eventRelation: "source",
+    checkTypes,
+    identifier,
+    local
+  }),
   // uma vez por teste, não repete com Impulso
   resolved: (checkTypes, relation = "source") => ({ type: "resolveCheckRuleTrigger", eventRelation: relation, checkTypes }),
-  consumable: trait => ({ type: "createConsumableRuleTrigger", eventRelation: "source", traits: { entries: [trait], quantifier: "any" } }),
+  consumable: (trait, quantifier = "any") => ({
+    type: "createConsumableRuleTrigger",
+    eventRelation: "source",
+    traits: { entries: Array.isArray(trait) ? trait : [trait], quantifier }
+  }),
   itemCost: atLeast => ({
     type: "calculateExpenseRuleTrigger",
     eventRelation: "source",
@@ -105,21 +144,28 @@ export const TRIGGER = Object.freeze({
     expenseSource: "item",
     threshold: { operator: "greaterThanOrEqual", amount: atLeast },
     traits: { entries: [], quantifier: "any" }
-  })
+  }),
+  feature: (traits, quantifier = "any") => ({
+    type: "featureRuleTrigger",
+    eventRelation: "source",
+    traits: { entries: Array.isArray(traits) ? traits : [traits], quantifier }
+  }),
+  itemRoll: () => ({ type: "itemRollRuleTrigger", eventRelation: "source" })
 });
 
 export const PREDICATE = Object.freeze({
-  species: (selector, species) => ({ type: "speciesRulePredicate", selector, species: [species] }),
-  effect: (selector, effect) => ({ type: "targetEffectRulePredicate", selector, quantifier: "any", effect }),
-  bond: () => ({ type: "bondRulePredicate", bond: "" }),
+  species: (selector, species) => ({ type: "speciesRulePredicate", selector, species: Array.isArray(species) ? species : [species] }),
+  effect: (selector, effect, quantifier = "any") => ({ type: "targetEffectRulePredicate", selector, quantifier, effect }),
+  bond: (bond = "") => ({ type: "bondRulePredicate", bond }),
   enemy: () => ({ type: "factionRelationRulePredicate", relation: "enemy", inclusive: false }),
   ally: () => ({ type: "factionRelationRulePredicate", relation: "ally", inclusive: false }),
-  clock: (identifier, atLeast) => ({
+  clock: (identifier, atLeast, comparisonOperator = "greaterThanOrEqual") => ({
     type: "progressTrackRulePredicate",
     identifier,
     value: atLeast,
-    comparisonOperator: "greaterThanOrEqual"
+    comparisonOperator
   }),
+  clockMax: identifier => ({ type: "progressTrackRulePredicate", identifier, value: 0, comparisonOperator: "max" }),
   uses: attribute => ({
     type: "checkRulePredicate",
     outcome: "",
@@ -129,29 +175,55 @@ export const PREDICATE = Object.freeze({
     quantifier: "any"
   }),
   targeting: rule => ({ type: "targetingRulePredicate", rule }),
-  check: ({ outcome = "", parity = "", quantifier = "any" }) => ({ type: "checkRulePredicate", outcome, parity, result: null, quantifier })
+  check: ({ outcome = "", parity = "", primary = "", secondary = "", result = null, quantifier = "any" } = {}) => ({
+    type: "checkRulePredicate",
+    outcome,
+    parity,
+    attributes: { primary: { value: primary }, secondary: { value: secondary } },
+    result,
+    quantifier
+  }),
+  rank: ranks => ({ type: "rankRulePredicate", ranks: Array.isArray(ranks) ? ranks : [ranks] }),
+  spell: ({ offensive = "", duration = "" } = {}) => ({ type: "spellRulePredicate", offensive, duration }),
+  weapon: ({ selector = "self", martial = "", handedness = "", weaponType = "", categories = [] } = {}) => ({
+    type: "weaponRulePredicate",
+    selector,
+    martial,
+    handedness,
+    weaponType,
+    categories
+  }),
+  traits: (entries, quantifier = "any") => ({
+    type: "traitsRulePredicate",
+    traits: { entries: Array.isArray(entries) ? entries : [entries], quantifier }
+  })
 });
 
 export const ACTION = Object.freeze({
   resource: (resource, amount) => ({ type: "updateResourceRuleAction", resource, amount: String(amount) }),
-  damage: (amount, damageType) => ({ type: "applyDamageRuleAction", amount: String(amount), damageType, traits: { entries: [] } }),
-  extraDamage: (amount, damageTypes = []) => ({
+  damage: (amount, damageType, traits = []) => ({
+    type: "applyDamageRuleAction",
+    amount: String(amount),
+    damageType,
+    traits: { entries: traits }
+  }),
+  extraDamage: (amount, damageTypes = [], traits = []) => ({
     type: "modifyDamageRuleAction",
     amount: String(amount),
     damageTypes,
-    traits: { entries: [] },
+    traits: { entries: traits },
     cost: { resource: "mp", amount: null },
     variant: ""
   }),
   traits: (...entries) => ({ type: "changeTraitsRuleAction", traits: { entries }, mode: "add" }),
-  expense: amount => ({ type: "modifyExpenseRuleAction", amount: String(amount), operation: "add" }),
+  expense: (amount, operation = "add") => ({ type: "modifyExpenseRuleAction", amount: String(amount), operation }),
   bonus: amount => ({ type: "modifyCheckRuleAction", bonus: String(amount) }),
   extraResource: amount => ({ type: "modifyResourceRuleAction", amount: String(amount) }),
   brew: amount => ({ type: "modifyConsumableRuleAction", bonus: String(amount), multiplier: "" }),
   track: (identifier, amount) => ({ type: "updateTrackRuleAction", action: "update", identifier, amount: String(amount), notify: true }),
   untrack: identifier => ({ type: "updateTrackRuleAction", action: "reset", identifier, amount: "", notify: false }),
   status: effect => ({ type: "applyEffectRuleAction", effect }),
-  cleanse: () => ({ type: "clearEffectRuleAction", identifier: "" }),
+  cleanse: (identifier = "") => ({ type: "clearEffectRuleAction", identifier }),
   message: message => ({ type: "messageRuleAction", message: `<p>${message}</p>` })
 });
 
